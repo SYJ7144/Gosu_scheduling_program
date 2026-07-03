@@ -1,0 +1,395 @@
+body {
+  font-family: 'Noto Sans KR', sans-serif;
+  background-color: #f5f7fa;
+  margin: 0;
+  padding: 20px;
+  display: flex;
+  gap: 20px;
+  zoom: 0.9;
+}
+
+/* 사이드바 제어판 */
+.sidebar {
+  width: 400px;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  height: fit-content;
+}
+.sidebar h2 {
+  font-size: 18px;
+  color: #333;
+  margin-top: 0;
+  border-bottom: 2px solid #4a90e2;
+  padding-bottom: 10px;
+  margin-bottom: 15px;
+}
+.form-group {
+  margin-bottom: 15px;
+}
+.form-group label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 5px;
+  font-size: 14px;
+  color: #555;
+}
+.form-group input[type='text'],
+.form-group select {
+  width: 100%;
+  box-sizing: border-box; /* 레이아웃 깨짐 방지 안전장치 */
+  padding: 8px 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+/* 버튼 상단 행 레이아웃 */
+.btn-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 15px;
+}
+.btn-row button {
+  margin: 0 !important;
+  padding: 10px 5px;
+  font-size: 13px;
+  flex: 1;
+}
+
+/* 요일 탭 */
+.day-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.day-tab {
+  padding: 6px 10px;
+  background-color: #eee;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  color: #555;
+  flex: 1;
+  text-align: center;
+  min-width: 40px;
+}
+.day-tab.active {
+  background-color: #4a90e2;
+  color: white;
+}
+.day-tab.sat-tab.active {
+  background-color: #34495e;
+  color: white;
+}
+.day-tab.sun-tab {
+  color: #e74c3c;
+}
+.day-tab.sun-tab.active {
+  background-color: #e74c3c;
+  color: white;
+}
+
+#activeDayLabel {
+  font-size: 13px;
+  font-weight: bold;
+  color: #4a90e2;
+  margin-bottom: 5px;
+}
+
+/* 글자 크기 컨트롤러 영역 스타일 */
+.font-size-control {
+  margin: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.font-size-control select {
+  width: auto;
+  padding: 4px;
+}
+
+/* 인풋 컨테이너 및 열 */
+.item-input-container {
+  max-height: 250px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  background: #fafafa;
+}
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  background: white;
+  padding: 6px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: grab;
+}
+.item-row:active {
+  cursor: grabbing;
+}
+.drag-handle {
+  color: #aaa;
+  cursor: grab;
+  padding: 0 4px;
+  font-size: 14px;
+}
+
+/* 범용 버튼 스타일 */
+button {
+  width: 100%;
+  padding: 11px;
+  background-color: #4a90e2;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 5px;
+  display: block;
+}
+button:hover {
+  background-color: #357abd;
+}
+button.secondary {
+  background-color: #e0e0e0;
+  color: #333;
+}
+button.secondary:hover {
+  background-color: #d0d0d0;
+}
+.btn-save {
+  background-color: #34495e;
+}
+.btn-import {
+  background-color: #8e44ad;
+}
+.btn-print {
+  background-color: #2ecc71;
+}
+.clear-btn {
+  background-color: #e67e22;
+  font-size: 12px;
+  padding: 6px;
+  font-weight: normal;
+  margin-top: 0;
+}
+.year-month-row {
+  display: flex;
+  gap: 5px;
+}
+.clear-section {
+  margin-top: 15px;
+  margin-bottom: 15px;
+}
+.file-input {
+  display: none;
+}
+.item-row input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.item-remove-btn {
+  flex: 0 0 auto;
+  width: 20%;
+  padding: 5px;
+  background-color: #e74c3c;
+  margin: 0;
+}
+
+/* 메인 달력 영역 */
+.main-content {
+  flex: 1;
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  overflow-x: auto;
+  height: fit-content; /* 부모 높이가 막히는 현상 방지 */
+}
+
+.scheduler-print-area {
+  padding: 10px;
+  background: white;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  height: auto;
+}
+.title-area {
+  text-align: right;
+  margin-bottom: 15px;
+}
+.title-area h1 {
+  color: #0970ea;
+  margin: 0 0 5px 0;
+  font-size: 26px;
+}
+.title-area p {
+  margin: 0;
+  font-size: 15px;
+  color: #666;
+  font-weight: bold;
+}
+
+/* 일반 화면에서의 로고 스타일 */
+.logo-img {
+  display: block;
+  margin: 0 auto 15px 0; /* 가운데 정렬 및 아래쪽 여백 */
+  max-height: 60px; /* 로고 크기 조절 */
+  width: auto;
+  object-fit: contain;
+}
+
+/* 테이블 디자인 - auto 레이아웃으로 변경하여 자식 크기에 반응하도록 수정 */
+.calendar-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed !important;
+  height: auto !important;
+}
+.calendar-table th,
+.calendar-table td {
+  width: 14.2857%;
+  max-width: 14.2857%;
+}
+
+.calendar-table th {
+  background-color: #858383ee;
+  color: white;
+  padding: 10px;
+  font-size: 14px;
+  border: 1px solid #ddd;
+}
+.calendar-table th:first-child {
+  background-color: #f01e07;
+}
+.calendar-table th:last-child {
+  background-color: #0473f5;
+}
+
+/* 일반 화면 셀 스타일 */
+.calendar-table td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  vertical-align: top;
+  background-color: #ffffff;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+  height: 150px !important;
+}
+.calendar-table td.empty {
+  background-color: #f9f9f9;
+}
+
+/* 날짜 숫자 스타일 */
+.date-num {
+  font-weight: bold;
+  font-size: 16px;
+  margin-bottom: 6px;
+  color: #333;
+  display: inline-block;
+}
+td.sun-cell .date-num {
+  color: #e74c3c;
+}
+td.sat-cell .date-num {
+  color: #2980b9;
+}
+
+/* 아이템 컨테이너 */
+.calendar-item-container {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* 아이템 박스 */
+.item-box {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 3px;
+  font-weight: bold;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.2;
+}
+td.weekday-cell .item-box {
+  background-color: #f4f6f8;
+  border-left: 3px solid #5e6e7d;
+  color: #384b5e;
+}
+td.sat-cell .item-box {
+  background-color: #f0f7ff;
+  border-left: 3px solid #4a90e2;
+  color: #2c3e50;
+}
+td.sun-cell .item-box {
+  background-color: #fff0f0;
+  border-left: 3px solid #e74c3c;
+  color: #c0392b;
+}
+
+/* 🖨️ 인쇄 전용 스타일 프리셋 (화면과 완전 격리) */
+@media print {
+  body {
+    background-color: white;
+    padding: 0;
+    margin: 0;
+  }
+  .sidebar {
+    display: none !important;
+  }
+  .main-content {
+    padding: 0 !important;
+    box-shadow: none !important;
+    width: 100% !important;
+  }
+  .scheduler-print-area {
+    width: 100% !important;
+    max-width: none !important;
+  }
+
+  /* 인쇄 시에는 레이아웃을 다시 fixed로 잠그고 A4 한 장에 맞춤 */
+  .calendar-table {
+    table-layout: fixed !important;
+  }
+
+  .calendar-table td {
+    height: 150px !important; /* 인쇄 시 삐져나가지 않는 미세조정 고정 높이 */
+    box-sizing: border-box;
+  }
+
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  /* 인쇄 시 로고 확실하게 노출 */
+  .logo-img {
+    display: block !important;
+    visibility: visible !important;
+    max-height: 55px;
+  }
+}

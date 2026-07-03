@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gosu_Scheduling</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght=400;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <div class="sidebar">
+      <h2>📋 스케쥴러 설정</h2>
+
+      <div class="btn-row">
+        <button type="button" onclick="exportData()" class="btn-save">
+          💾 데이터 저장
+        </button>
+        <button type="button" onclick="triggerFileInput()" class="btn-import">
+          📂 파일 열기
+        </button>
+      </div>
+
+      <div class="form-group">
+        <label for="studentName">👤 학생 이름</label>
+        <input
+          type="text"
+          id="studentName"
+          value=""
+          placeholder="학생 이름을 입력하세요"
+          oninput="updateCalendar()"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="yearSelect">📅 연도 / 월 선택</label>
+        <div class="year-month-row">
+          <select id="yearSelect" onchange="onYearMonthChange()"></select>
+          <select id="monthSelect" onchange="onYearMonthChange()"></select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>📅 요일별 일정 설정 (다중 선택 가능)</label>
+        <div class="day-tabs" id="dayTabsContainer">
+          <button type="button" class="day-tab sun-tab" onclick="toggleDay(0)">
+            일
+          </button>
+          <button type="button" class="day-tab active" onclick="toggleDay(1)">
+            월
+          </button>
+          <button type="button" class="day-tab" onclick="toggleDay(2)">
+            화
+          </button>
+          <button type="button" class="day-tab" onclick="toggleDay(3)">
+            수
+          </button>
+          <button type="button" class="day-tab" onclick="toggleDay(4)">
+            목
+          </button>
+          <button type="button" class="day-tab" onclick="toggleDay(5)">
+            금
+          </button>
+          <button type="button" class="day-tab sat-tab" onclick="toggleDay(6)">
+            토
+          </button>
+        </div>
+
+        <div id="activeDayLabel">📍 월요일 일정 편집 중</div>
+
+        <div class="font-size-control">
+          <label for="globalFontSize">🔎 일정 글자 크기:</label>
+          <select
+            id="globalFontSize"
+            onchange="changeGlobalFontSize(this.value)"
+          >
+            <option value="7.5px">아주 작게 (7.5px)</option>
+            <option value="9px" selected>기본 (9px)</option>
+            <option value="10.5px">조금 크게 (10.5px)</option>
+            <option value="13px">크게 (13px)</option>
+          </select>
+        </div>
+
+        <div id="itemInputs" class="item-input-container"></div>
+        <button type="button" class="secondary" onclick="addItemInput()">
+          ➕ 선택된 요일들에 항목 추가
+        </button>
+      </div>
+
+      <div class="form-group clear-section">
+        <button type="button" onclick="clearAllData()" class="clear-btn">
+          🔄 화면 전체 초기화
+        </button>
+      </div>
+
+      <button type="button" onclick="openPrintWindow()" class="btn-print">
+        🖨️ 인쇄
+      </button>
+
+      <input
+        type="file"
+        id="fileInput"
+        accept=".json"
+        class="file-input"
+        onchange="importData(event)"
+      />
+    </div>
+
+    <div class="main-content">
+      <div id="printArea" class="scheduler-print-area">
+        <div class="title-area">
+          <img src="./images/pk_logo.png" alt="PK 로고" class="logo-img" />
+          <h1 id="calendarTitle">0000년 00월 스케쥴러</h1>
+          <p id="calendarSubtitle">✨ 월간 시간표를 작성해 주세요</p>
+        </div>
+
+        <table class="calendar-table">
+          <thead>
+            <tr>
+              <th>일</th>
+              <th>월</th>
+              <th>화</th>
+              <th>수</th>
+              <th>목</th>
+              <th>금</th>
+              <th>토</th>
+            </tr>
+          </thead>
+          <tbody id="calendarBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script src="./js/script.js"></script>
+  </body>
+</html>
