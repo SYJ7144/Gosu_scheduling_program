@@ -9,21 +9,29 @@ const dayNames = [
   '토요일',
 ];
 
-// 다중 선택된 요일 배열 (기본값: 월요일=1)
-let activeDays = [1];
+let activeDays = [1]; // 선택된 요일 (0: 일 ~ 6: 토)
 let currentFontSize = '9px';
+let printScale = 0.9;
 
 const today = new Date();
 let currentYear = today.getFullYear();
 let currentMonth = today.getMonth();
 
-// 페이지 준비 완료 시 구동
 window.onload = function () {
   initYearMonthSelect();
+  initDaySelect(); // 날짜 범위 select 초기화
   checkAndInitCurrentMonthData();
   initDragAndDrop();
   renderItemInputs();
   updateCalendar();
+  applyPrintScale(printScale);
+
+  const slider = document.getElementById('printScale');
+  if (slider) slider.value = printScale;
+  const label = document.getElementById('printScaleValue');
+  if (label) label.innerText = `${Math.round(printScale * 100)}%`;
+  const number = document.getElementById('printScaleNumber');
+  if (number) number.value = `${Math.round(printScale * 100)}`;
 };
 
 function initYearMonthSelect() {
@@ -47,19 +55,56 @@ function initYearMonthSelect() {
   }
 }
 
+// 💡 추가: 월별 마지막 날짜를 계산하여 시작일/종료일 Select 박스 동적 생성
+function initDaySelect() {
+  const year = parseInt(document.getElementById('yearSelect').value);
+  const month = parseInt(document.getElementById('monthSelect').value);
+  const lastDate = new Date(year, month + 1, 0).getDate();
+
+  const startDaySelect = document.getElementById('startDaySelect');
+  const endDaySelect = document.getElementById('endDaySelect');
+
+  const prevStart = startDaySelect.value;
+  const prevEnd = endDaySelect.value;
+
+  startDaySelect.innerHTML = '';
+  endDaySelect.innerHTML = '';
+
+  for (let i = 1; i <= lastDate; i++) {
+    let optStart = document.createElement('option');
+    optStart.value = i;
+    optStart.innerText = i + '일';
+    startDaySelect.appendChild(optStart);
+
+    let optEnd = document.createElement('option');
+    optEnd.value = i;
+    optEnd.innerText = i + '일';
+    endDaySelect.appendChild(optEnd);
+  }
+
+  // 이전 선택값 복원 또는 기본값 설정 (1일 ~ 말일)
+  startDaySelect.value = prevStart && prevStart <= lastDate ? prevStart : 1;
+  endDaySelect.value = prevEnd && prevEnd <= lastDate ? prevEnd : lastDate;
+}
+
 function getCurrentKey() {
   const y = document.getElementById('yearSelect').value;
   const m = document.getElementById('monthSelect').value;
   return `${y}_${m}`;
 }
 
+// 💡 변경: 데이터 저장 구조를 0~6(요일)이 아닌 1~31(날짜) 기반으로 초기화
 function checkAndInitCurrentMonthData() {
   const key = getCurrentKey();
+  const year = parseInt(document.getElementById('yearSelect').value);
+  const month = parseInt(document.getElementById('monthSelect').value);
+  const lastDate = new Date(year, month + 1, 0).getDate();
+
   if (!monthlyDatabase[key]) {
-    monthlyDatabase[key] = { 0: [], 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+    monthlyDatabase[key] = {};
   }
-  // 각 요일 배열이 누락되었을 경우를 대비한 안전장치
-  for (let i = 0; i < 7; i++) {
+
+  for (let i = 1; i <= lastDate; i++) {
     if (!monthlyDatabase[key][i]) {
       monthlyDatabase[key][i] = [];
     }
@@ -67,31 +112,48 @@ function checkAndInitCurrentMonthData() {
 }
 
 function onYearMonthChange() {
+  initDaySelect();
   checkAndInitCurrentMonthData();
   renderItemInputs();
   updateCalendar();
 }
 
-// 요일 탭 토글 (다중 선택/해제 로직)
-// 요일 탭 토글 (다중 선택/해제 로직 개선)
 function toggleDay(dayIndex) {
   const index = activeDays.indexOf(dayIndex);
-
   if (index > -1) {
     activeDays.splice(index, 1);
   } else {
     activeDays.push(dayIndex);
   }
-
   activeDays.sort((a, b) => a - b);
   syncDayTabsAndLabel();
   renderItemInputs();
 }
 
-// 전체 글자 크기 변경 제어
 function changeGlobalFontSize(size) {
   currentFontSize = size;
   updateCalendar();
+}
+
+function updatePrintScale(value) {
+  let v = parseFloat(value);
+  if (isNaN(v)) return;
+  if (v > 1) v = v / 100;
+  printScale = v;
+
+  const label = document.getElementById('printScaleValue');
+  if (label) label.innerText = `${Math.round(printScale * 100)}%`;
+
+  applyPrintScale(printScale);
+
+  const slider = document.getElementById('printScale');
+  if (slider) slider.value = printScale;
+  const number = document.getElementById('printScaleNumber');
+  if (number) number.value = Math.round(printScale * 100);
+}
+
+function applyPrintScale(scale) {
+  document.documentElement.style.setProperty('--print-scale', scale.toFixed(2));
 }
 
 function syncDayTabsAndLabel() {
@@ -117,11 +179,30 @@ function syncDayTabsAndLabel() {
       .join(', ');
     label.innerText = `📍 [${selectedNames}] 동시 편집 중`;
   }
-
   label.style.color = '#4a90e2';
 }
 
-// 사이드바 목록 그리기
+// 💡 추가: 현재 선택된 [날짜 범위]와 [요일]에 해당하는 실제 날짜 배열을 구하는 헬퍼 함수
+function getTargetDates() {
+  const year = parseInt(document.getElementById('yearSelect').value);
+  const month = parseInt(document.getElementById('monthSelect').value);
+  const startDay = parseInt(document.getElementById('startDaySelect').value);
+  const endDay = parseInt(document.getElementById('endDaySelect').value);
+
+  let targets = [];
+  if (isNaN(startDay) || isNaN(endDay) || startDay > endDay) return targets;
+
+  for (let d = startDay; d <= endDay; d++) {
+    const dateObj = new Date(year, month, d);
+    const dayOfWeek = dateObj.getDay(); // 0: 일 ~ 6: 토
+    if (activeDays.includes(dayOfWeek)) {
+      targets.push(d);
+    }
+  }
+  return targets;
+}
+
+// 💡 변경: 범위 내 조건에 맞는 '첫 번째 날짜'의 데이터를 기준으로 사이드바 인풋을 렌더링
 function renderItemInputs() {
   const container = document.getElementById('itemInputs');
   container.innerHTML = '';
@@ -135,8 +216,16 @@ function renderItemInputs() {
     return;
   }
 
-  const baseDay = activeDays[0];
-  let currentItems = monthlyDatabase[key][baseDay] || [];
+  const targetDates = getTargetDates();
+  if (targetDates.length === 0) {
+    container.innerHTML =
+      '<div class="item-row"><span>선택한 범위 내에 해당 요일이 없습니다.</span></div>';
+    return;
+  }
+
+  // 대표로 범위 내 매칭되는 첫 번째 날짜의 일정을 기준으로 표시
+  const baseDate = targetDates[0];
+  let currentItems = monthlyDatabase[key][baseDate] || [];
 
   currentItems.forEach((item, index) => {
     const row = document.createElement('div');
@@ -151,7 +240,7 @@ function renderItemInputs() {
   });
 }
 
-// 드래그앤드롭 이벤트 리스너 바인딩
+// 💡 변경: 드래그 앤 드롭 시 범위 내 타겟 날짜 전체에 순서 동기화
 function initDragAndDrop() {
   const container = document.getElementById('itemInputs');
   Sortable.create(container, {
@@ -160,8 +249,11 @@ function initDragAndDrop() {
     onEnd: function () {
       const rows = container.querySelectorAll('.item-row');
       const key = getCurrentKey();
-      const baseDay = activeDays[0];
-      const oldItems = monthlyDatabase[key][baseDay];
+      const targetDates = getTargetDates();
+      if (targetDates.length === 0) return;
+
+      const baseDate = targetDates[0];
+      const oldItems = monthlyDatabase[key][baseDate];
       let newItems = [];
 
       rows.forEach((row) => {
@@ -169,9 +261,9 @@ function initDragAndDrop() {
         newItems.push(oldItems[oldIndex]);
       });
 
-      // 데이터 오염 방지를 위해 참조를 끊고 깊은 복사로 모든 선택 요일에 동기화
-      activeDays.forEach((day) => {
-        monthlyDatabase[key][day] = JSON.parse(JSON.stringify(newItems));
+      // 범위 내 모든 대상 날짜에 적용
+      targetDates.forEach((date) => {
+        monthlyDatabase[key][date] = JSON.parse(JSON.stringify(newItems));
       });
 
       renderItemInputs();
@@ -180,43 +272,52 @@ function initDragAndDrop() {
   });
 }
 
-// 내용 수정 시 선택된 모든 요일에 실시간 전파
+// 💡 변경: 내용 수정 시 범위 내 타겟 날짜 전체에 실시간 전파
 function onItemChange(index, value) {
   const key = getCurrentKey();
-  activeDays.forEach((day) => {
-    if (!monthlyDatabase[key][day]) monthlyDatabase[key][day] = [];
-    monthlyDatabase[key][day][index] = value;
+  const targetDates = getTargetDates();
+
+  targetDates.forEach((date) => {
+    if (!monthlyDatabase[key][date]) monthlyDatabase[key][date] = [];
+    monthlyDatabase[key][date][index] = value;
   });
   updateCalendar();
 }
 
-// 항목 추가
+// 💡 변경: 항목 추가 시 범위 내 타겟 날짜 전체에 푸시
 function addItemInput() {
   const key = getCurrentKey();
   checkAndInitCurrentMonthData();
+  const targetDates = getTargetDates();
 
-  activeDays.forEach((day) => {
-    monthlyDatabase[key][day].push('');
+  if (targetDates.length === 0) {
+    alert('현재 설정된 날짜 범위와 요일에 해당하는 날짜가 없습니다.');
+    return;
+  }
+
+  targetDates.forEach((date) => {
+    monthlyDatabase[key][date].push('');
   });
   renderItemInputs();
   updateCalendar();
 }
 
-// 항목 삭제
+// 💡 변경: 항목 삭제 시 범위 내 타겟 날짜 전체에서 삭제
 function removeItemInput(index) {
   const key = getCurrentKey();
   checkAndInitCurrentMonthData();
+  const targetDates = getTargetDates();
 
-  activeDays.forEach((day) => {
-    if (monthlyDatabase[key][day] && monthlyDatabase[key][day].length > 0) {
-      monthlyDatabase[key][day].splice(index, 1);
+  targetDates.forEach((date) => {
+    if (monthlyDatabase[key][date] && monthlyDatabase[key][date].length > 0) {
+      monthlyDatabase[key][date].splice(index, 1);
     }
   });
   renderItemInputs();
   updateCalendar();
 }
 
-// 달력 엔진
+// 💡 변경: 달력을 그릴 때 `j`(요일)가 아니라 `dateCounter`(현재 날짜)를 기준으로 매핑
 function updateCalendar() {
   const name = document.getElementById('studentName').value;
   const year = parseInt(document.getElementById('yearSelect').value);
@@ -224,15 +325,14 @@ function updateCalendar() {
 
   if (isNaN(year) || isNaN(month)) return;
 
-  document.getElementById('calendarTitle').innerText =
-    `${year}년 ${(month + 1).toString().padStart(2, '0')}월 스케쥴러`;
+  document.getElementById('calendarSubtitle').innerText =
+    `${year}년 ${(month + 1).toString().padStart(2, '0')}월`;
 
   if (name.trim() === '') {
-    document.getElementById('calendarSubtitle').innerText =
-      `✨ 월간 시간표를 작성해 주세요`;
+    document.getElementById('calendarTitle').innerText =
+      `공부 시간표를 작성해 주세요`;
   } else {
-    document.getElementById('calendarSubtitle').innerText =
-      `✨ ${name} 학생의 월간 시간표`;
+    document.getElementById('calendarTitle').innerText = `${name} 공부 시간표`;
   }
 
   const firstDayIndex = new Date(year, month, 1).getDay();
@@ -262,11 +362,12 @@ function updateCalendar() {
 
         let dateNumDiv = document.createElement('div');
         dateNumDiv.className = 'date-num';
-        dateNumDiv.innerText = dateCounter;
+        dateNumDiv.innerText = dateCounter + '일';
         cell.appendChild(dateNumDiv);
 
+        // 💡 핵심 변경: 데이터베이스에서 요일(j)이 아닌 날짜(dateCounter)로 데이터를 가져옴
         let dayItems = monthlyDatabase[currentKey]
-          ? monthlyDatabase[currentKey][j]
+          ? monthlyDatabase[currentKey][dateCounter]
           : [];
         if (dayItems && dayItems.length > 0) {
           let itemContainer = document.createElement('div');
@@ -297,7 +398,7 @@ function clearAllData() {
     checkAndInitCurrentMonthData();
     activeDays = [1];
     syncDayTabsAndLabel();
-
+    initDaySelect();
     renderItemInputs();
     updateCalendar();
   }
@@ -323,7 +424,7 @@ function exportData() {
   const downloadAnchor = document.createElement('a');
 
   downloadAnchor.href = URL.createObjectURL(blob);
-  downloadAnchor.setAttribute('download', `${name}_Pk_Gosu_Scheduling.json`);
+  downloadAnchor.setAttribute('download', `${name}_Gosu_Scheduling.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   document.body.removeChild(downloadAnchor);
@@ -342,7 +443,6 @@ function importData(event) {
     try {
       const importedData = JSON.parse(e.target.result);
 
-      // 불러온 데이터 검증 안전장치
       if (!importedData || typeof importedData !== 'object') {
         throw new Error('Invalid format');
       }
@@ -351,7 +451,8 @@ function importData(event) {
         importedData.studentName || '';
 
       if (importedData.monthlyDatabase) {
-        monthlyDatabase = importedData.monthlyDatabase;
+        monthlyDatabase =
+          importedData.importedData || importedData.monthlyDatabase;
       } else {
         monthlyDatabase = {};
       }
@@ -365,7 +466,7 @@ function importData(event) {
         document.getElementById('globalFontSize').value = currentFontSize;
       }
 
-      // 데이터를 새로 바인딩한 후 구조 재확인 및 정비
+      initDaySelect();
       checkAndInitCurrentMonthData();
 
       activeDays = [1];
@@ -384,7 +485,7 @@ function importData(event) {
     }
   };
   reader.readAsText(file, 'utf-8');
-  event.target.value = ''; // 동일 파일 재업로드 가능하도록 초기화
+  event.target.value = '';
 }
 
 function openPrintWindow() {
