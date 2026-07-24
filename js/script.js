@@ -18,9 +18,9 @@ let currentYear = today.getFullYear();
 let currentMonth = today.getMonth();
 
 window.onload = function () {
-  initYearMonthSelect();
-  initDaySelect(); // 날짜 범위 select 초기화
-  checkAndInitCurrentMonthData();
+  initDateRangeInputs();
+  initRangeSelectors();
+  ensureSelectedRangeData();
   initDragAndDrop();
   renderItemInputs();
   updateCalendar();
@@ -34,86 +34,133 @@ window.onload = function () {
   if (number) number.value = `${Math.round(printScale * 100)}`;
 };
 
-function initYearMonthSelect() {
-  const yearSelect = document.getElementById('yearSelect');
-  const monthSelect = document.getElementById('monthSelect');
-
-  for (let i = currentYear - 2; i <= currentYear + 2; i++) {
-    let opt = document.createElement('option');
-    opt.value = i;
-    opt.innerText = i + '년';
-    if (i === currentYear) opt.selected = true;
-    yearSelect.appendChild(opt);
-  }
-
-  for (let i = 0; i < 12; i++) {
-    let opt = document.createElement('option');
-    opt.value = i;
-    opt.innerText = i + 1 + '월';
-    if (i === currentMonth) opt.selected = true;
-    monthSelect.appendChild(opt);
-  }
+function formatDateInput(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
-// 💡 추가: 월별 마지막 날짜를 계산하여 시작일/종료일 Select 박스 동적 생성
-function initDaySelect() {
-  const year = parseInt(document.getElementById('yearSelect').value);
-  const month = parseInt(document.getElementById('monthSelect').value);
-  const lastDate = new Date(year, month + 1, 0).getDate();
+function parseDateInput(value) {
+  if (!value) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
 
+function initDateRangeInputs() {
+  const today = new Date();
+  const startDateInput = document.getElementById('startDateInput');
+  const endDateInput = document.getElementById('endDateInput');
+
+  const defaultStart = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate(),
+  );
+  const defaultEnd = new Date(defaultStart);
+  defaultEnd.setDate(defaultStart.getDate() + 30);
+
+  startDateInput.value = formatDateInput(defaultStart);
+  endDateInput.value = formatDateInput(defaultEnd);
+}
+
+function initRangeSelectors() {
+  const startDate = parseDateInput(
+    document.getElementById('startDateInput').value,
+  );
+  const endDate = parseDateInput(document.getElementById('endDateInput').value);
+  const startMonthSelect = document.getElementById('startMonthSelect');
   const startDaySelect = document.getElementById('startDaySelect');
+  const endMonthSelect = document.getElementById('endMonthSelect');
   const endDaySelect = document.getElementById('endDaySelect');
 
-  const prevStart = startDaySelect.value;
-  const prevEnd = endDaySelect.value;
+  const prevStartMonth = startMonthSelect.value;
+  const prevStartDay = startDaySelect.value;
+  const prevEndMonth = endMonthSelect.value;
+  const prevEndDay = endDaySelect.value;
 
+  startMonthSelect.innerHTML = '';
+  endMonthSelect.innerHTML = '';
   startDaySelect.innerHTML = '';
   endDaySelect.innerHTML = '';
 
-  for (let i = 1; i <= lastDate; i++) {
-    let optStart = document.createElement('option');
+  for (let i = 1; i <= 12; i++) {
+    const optStart = document.createElement('option');
     optStart.value = i;
-    optStart.innerText = i + '일';
+    optStart.innerText = `${i}월`;
+    startMonthSelect.appendChild(optStart);
+
+    const optEnd = document.createElement('option');
+    optEnd.value = i;
+    optEnd.innerText = `${i}월`;
+    endMonthSelect.appendChild(optEnd);
+  }
+
+  for (let i = 1; i <= 31; i++) {
+    const optStart = document.createElement('option');
+    optStart.value = i;
+    optStart.innerText = `${i}일`;
     startDaySelect.appendChild(optStart);
 
-    let optEnd = document.createElement('option');
+    const optEnd = document.createElement('option');
     optEnd.value = i;
-    optEnd.innerText = i + '일';
+    optEnd.innerText = `${i}일`;
     endDaySelect.appendChild(optEnd);
   }
 
-  // 이전 선택값 복원 또는 기본값 설정 (1일 ~ 말일)
-  startDaySelect.value = prevStart && prevStart <= lastDate ? prevStart : 1;
-  endDaySelect.value = prevEnd && prevEnd <= lastDate ? prevEnd : lastDate;
+  startMonthSelect.value =
+    prevStartMonth || (startDate ? startDate.getMonth() + 1 : 1);
+  startDaySelect.value = prevStartDay || (startDate ? startDate.getDate() : 1);
+  endMonthSelect.value = prevEndMonth || (endDate ? endDate.getMonth() + 1 : 1);
+  endDaySelect.value = prevEndDay || (endDate ? endDate.getDate() : 31);
 }
 
-function getCurrentKey() {
-  const y = document.getElementById('yearSelect').value;
-  const m = document.getElementById('monthSelect').value;
-  return `${y}_${m}`;
-}
+function getSelectedRange() {
+  const startDate = parseDateInput(
+    document.getElementById('startDateInput').value,
+  );
+  const endDate = parseDateInput(document.getElementById('endDateInput').value);
 
-// 💡 변경: 데이터 저장 구조를 0~6(요일)이 아닌 1~31(날짜) 기반으로 초기화
-function checkAndInitCurrentMonthData() {
-  const key = getCurrentKey();
-  const year = parseInt(document.getElementById('yearSelect').value);
-  const month = parseInt(document.getElementById('monthSelect').value);
-  const lastDate = new Date(year, month + 1, 0).getDate();
-
-  if (!monthlyDatabase[key]) {
-    monthlyDatabase[key] = {};
+  if (!startDate || !endDate || startDate > endDate) {
+    return { startDate: null, endDate: null };
   }
 
-  for (let i = 1; i <= lastDate; i++) {
-    if (!monthlyDatabase[key][i]) {
-      monthlyDatabase[key][i] = [];
-    }
+  return { startDate, endDate };
+}
+
+function getDateKey(dateObj) {
+  return `${dateObj.getFullYear()}_${dateObj.getMonth()}`;
+}
+
+function ensureSelectedRangeData() {
+  const { startDate, endDate } = getSelectedRange();
+  if (!startDate || !endDate) return;
+
+  const cursor = new Date(startDate);
+  while (cursor <= endDate) {
+    const key = getDateKey(cursor);
+    if (!monthlyDatabase[key]) monthlyDatabase[key] = {};
+
+    const day = cursor.getDate();
+    if (!monthlyDatabase[key][day]) monthlyDatabase[key][day] = [];
+
+    cursor.setDate(cursor.getDate() + 1);
   }
 }
 
-function onYearMonthChange() {
-  initDaySelect();
-  checkAndInitCurrentMonthData();
+function onRangeChange() {
+  const startDateInput = document.getElementById('startDateInput');
+  const endDateInput = document.getElementById('endDateInput');
+  const startDate = parseDateInput(startDateInput.value);
+
+  if (startDate) {
+    const syncedEndDate = new Date(startDate);
+    syncedEndDate.setDate(syncedEndDate.getDate() + 30);
+    endDateInput.value = formatDateInput(syncedEndDate);
+  }
+
+  initRangeSelectors();
+  ensureSelectedRangeData();
   renderItemInputs();
   updateCalendar();
 }
@@ -182,33 +229,40 @@ function syncDayTabsAndLabel() {
   label.style.color = '#4a90e2';
 }
 
-// 💡 추가: 현재 선택된 [날짜 범위]와 [요일]에 해당하는 실제 날짜 배열을 구하는 헬퍼 함수
 function getTargetDates() {
-  const year = parseInt(document.getElementById('yearSelect').value);
-  const month = parseInt(document.getElementById('monthSelect').value);
+  const { startDate, endDate } = getSelectedRange();
+  if (!startDate || !endDate) return [];
+
+  const startMonth = parseInt(
+    document.getElementById('startMonthSelect').value,
+  );
   const startDay = parseInt(document.getElementById('startDaySelect').value);
+  const endMonth = parseInt(document.getElementById('endMonthSelect').value);
   const endDay = parseInt(document.getElementById('endDaySelect').value);
+  const rangeStart = new Date(
+    startDate.getFullYear(),
+    startMonth - 1,
+    startDay,
+  );
+  const rangeEnd = new Date(endDate.getFullYear(), endMonth - 1, endDay);
 
-  let targets = [];
-  if (isNaN(startDay) || isNaN(endDay) || startDay > endDay) return targets;
+  const targets = [];
+  const cursor = new Date(rangeStart);
+  const safeEnd = rangeEnd < endDate ? rangeEnd : endDate;
 
-  for (let d = startDay; d <= endDay; d++) {
-    const dateObj = new Date(year, month, d);
-    const dayOfWeek = dateObj.getDay(); // 0: 일 ~ 6: 토
-    if (activeDays.includes(dayOfWeek)) {
-      targets.push(d);
+  while (cursor <= safeEnd) {
+    if (cursor >= startDate && activeDays.includes(cursor.getDay())) {
+      targets.push(new Date(cursor));
     }
+    cursor.setDate(cursor.getDate() + 1);
   }
+
   return targets;
 }
 
-// 💡 변경: 범위 내 조건에 맞는 '첫 번째 날짜'의 데이터를 기준으로 사이드바 인풋을 렌더링
 function renderItemInputs() {
   const container = document.getElementById('itemInputs');
   container.innerHTML = '';
-
-  const key = getCurrentKey();
-  checkAndInitCurrentMonthData();
 
   if (activeDays.length === 0) {
     container.innerHTML =
@@ -223,9 +277,11 @@ function renderItemInputs() {
     return;
   }
 
-  // 대표로 범위 내 매칭되는 첫 번째 날짜의 일정을 기준으로 표시
+  ensureSelectedRangeData();
   const baseDate = targetDates[0];
-  let currentItems = monthlyDatabase[key][baseDate] || [];
+  const key = getDateKey(baseDate);
+  const baseDay = baseDate.getDate();
+  const currentItems = monthlyDatabase[key][baseDay] || [];
 
   currentItems.forEach((item, index) => {
     const row = document.createElement('div');
@@ -240,7 +296,6 @@ function renderItemInputs() {
   });
 }
 
-// 💡 변경: 드래그 앤 드롭 시 범위 내 타겟 날짜 전체에 순서 동기화
 function initDragAndDrop() {
   const container = document.getElementById('itemInputs');
   Sortable.create(container, {
@@ -248,22 +303,25 @@ function initDragAndDrop() {
     animation: 150,
     onEnd: function () {
       const rows = container.querySelectorAll('.item-row');
-      const key = getCurrentKey();
       const targetDates = getTargetDates();
       if (targetDates.length === 0) return;
 
       const baseDate = targetDates[0];
-      const oldItems = monthlyDatabase[key][baseDate];
-      let newItems = [];
+      const key = getDateKey(baseDate);
+      const oldItems = monthlyDatabase[key][baseDate.getDate()] || [];
+      const newItems = [];
 
       rows.forEach((row) => {
         const oldIndex = parseInt(row.getAttribute('data-index'));
         newItems.push(oldItems[oldIndex]);
       });
 
-      // 범위 내 모든 대상 날짜에 적용
       targetDates.forEach((date) => {
-        monthlyDatabase[key][date] = JSON.parse(JSON.stringify(newItems));
+        const dateKey = getDateKey(date);
+        if (!monthlyDatabase[dateKey]) monthlyDatabase[dateKey] = {};
+        monthlyDatabase[dateKey][date.getDate()] = JSON.parse(
+          JSON.stringify(newItems),
+        );
       });
 
       renderItemInputs();
@@ -272,22 +330,21 @@ function initDragAndDrop() {
   });
 }
 
-// 💡 변경: 내용 수정 시 범위 내 타겟 날짜 전체에 실시간 전파
 function onItemChange(index, value) {
-  const key = getCurrentKey();
   const targetDates = getTargetDates();
 
   targetDates.forEach((date) => {
-    if (!monthlyDatabase[key][date]) monthlyDatabase[key][date] = [];
-    monthlyDatabase[key][date][index] = value;
+    const key = getDateKey(date);
+    if (!monthlyDatabase[key]) monthlyDatabase[key] = {};
+    if (!monthlyDatabase[key][date.getDate()])
+      monthlyDatabase[key][date.getDate()] = [];
+    monthlyDatabase[key][date.getDate()][index] = value;
   });
   updateCalendar();
 }
 
-// 💡 변경: 항목 추가 시 범위 내 타겟 날짜 전체에 푸시
 function addItemInput() {
-  const key = getCurrentKey();
-  checkAndInitCurrentMonthData();
+  ensureSelectedRangeData();
   const targetDates = getTargetDates();
 
   if (targetDates.length === 0) {
@@ -296,37 +353,42 @@ function addItemInput() {
   }
 
   targetDates.forEach((date) => {
-    monthlyDatabase[key][date].push('');
+    const key = getDateKey(date);
+    if (!monthlyDatabase[key]) monthlyDatabase[key] = {};
+    if (!monthlyDatabase[key][date.getDate()])
+      monthlyDatabase[key][date.getDate()] = [];
+    monthlyDatabase[key][date.getDate()].push('');
   });
   renderItemInputs();
   updateCalendar();
 }
 
-// 💡 변경: 항목 삭제 시 범위 내 타겟 날짜 전체에서 삭제
 function removeItemInput(index) {
-  const key = getCurrentKey();
-  checkAndInitCurrentMonthData();
+  ensureSelectedRangeData();
   const targetDates = getTargetDates();
 
   targetDates.forEach((date) => {
-    if (monthlyDatabase[key][date] && monthlyDatabase[key][date].length > 0) {
-      monthlyDatabase[key][date].splice(index, 1);
+    const key = getDateKey(date);
+    if (
+      monthlyDatabase[key] &&
+      monthlyDatabase[key][date.getDate()] &&
+      monthlyDatabase[key][date.getDate()].length > 0
+    ) {
+      monthlyDatabase[key][date.getDate()].splice(index, 1);
     }
   });
   renderItemInputs();
   updateCalendar();
 }
 
-// 💡 변경: 달력을 그릴 때 `j`(요일)가 아니라 `dateCounter`(현재 날짜)를 기준으로 매핑
 function updateCalendar() {
   const name = document.getElementById('studentName').value;
-  const year = parseInt(document.getElementById('yearSelect').value);
-  const month = parseInt(document.getElementById('monthSelect').value);
+  const { startDate, endDate } = getSelectedRange();
 
-  if (isNaN(year) || isNaN(month)) return;
+  if (!startDate || !endDate) return;
 
   document.getElementById('calendarSubtitle').innerText =
-    `${year}년 ${(month + 1).toString().padStart(2, '0')}월`;
+    `${startDate.getFullYear()}.${(startDate.getMonth() + 1).toString().padStart(2, '0')}.${startDate.getDate().toString().padStart(2, '0')} ~ ${endDate.getFullYear()}.${(endDate.getMonth() + 1).toString().padStart(2, '0')}.${endDate.getDate().toString().padStart(2, '0')}`;
 
   if (name.trim() === '') {
     document.getElementById('calendarTitle').innerText =
@@ -335,70 +397,106 @@ function updateCalendar() {
     document.getElementById('calendarTitle').innerText = `${name} 공부 시간표`;
   }
 
-  const firstDayIndex = new Date(year, month, 1).getDay();
-  const lastDate = new Date(year, month + 1, 0).getDate();
   const calendarBody = document.getElementById('calendarBody');
   calendarBody.innerHTML = '';
 
-  let dateCounter = 1;
-  const currentKey = getCurrentKey();
+  const table = document.createElement('table');
+  table.className = 'calendar-table';
 
-  for (let i = 0; i < 6; i++) {
-    let row = document.createElement('tr');
-    let rowHasData = false;
+  const thead = document.createElement('thead');
+  thead.innerHTML = `
+    <tr>
+      <th>일</th>
+      <th>월</th>
+      <th>화</th>
+      <th>수</th>
+      <th>목</th>
+      <th>금</th>
+      <th>토</th>
+    </tr>
+  `;
 
-    for (let j = 0; j < 7; j++) {
-      let cell = document.createElement('td');
+  const tbody = document.createElement('tbody');
+  const cursor = new Date(startDate);
+  let row = document.createElement('tr');
 
-      if (i === 0 && j < firstDayIndex) {
-        cell.className = 'empty';
-      } else if (dateCounter > lastDate) {
-        cell.className = 'empty';
-      } else {
-        rowHasData = true;
-        if (j === 0) cell.className = 'sun-cell';
-        else if (j === 6) cell.className = 'sat-cell';
-        else cell.className = 'weekday-cell';
-
-        let dateNumDiv = document.createElement('div');
-        dateNumDiv.className = 'date-num';
-        dateNumDiv.innerText = dateCounter + '일';
-        cell.appendChild(dateNumDiv);
-
-        // 💡 핵심 변경: 데이터베이스에서 요일(j)이 아닌 날짜(dateCounter)로 데이터를 가져옴
-        let dayItems = monthlyDatabase[currentKey]
-          ? monthlyDatabase[currentKey][dateCounter]
-          : [];
-        if (dayItems && dayItems.length > 0) {
-          let itemContainer = document.createElement('div');
-          itemContainer.className = 'calendar-item-container';
-          dayItems.forEach((item) => {
-            if (item && item.trim() !== '') {
-              let itemBox = document.createElement('div');
-              itemBox.className = 'item-box';
-              itemBox.innerText = item;
-              itemBox.style.fontSize = currentFontSize;
-              itemContainer.appendChild(itemBox);
-            }
-          });
-          cell.appendChild(itemContainer);
-        }
-        dateCounter++;
-      }
-      row.appendChild(cell);
-    }
-    if (rowHasData) calendarBody.appendChild(row);
+  for (let i = 0; i < startDate.getDay(); i++) {
+    const emptyCell = document.createElement('td');
+    emptyCell.className = 'empty';
+    row.appendChild(emptyCell);
   }
+
+  while (cursor <= endDate) {
+    if (row.childElementCount === 7) {
+      tbody.appendChild(row);
+      row = document.createElement('tr');
+    }
+
+    const cell = document.createElement('td');
+    const day = cursor.getDay();
+    if (day === 0) cell.className = 'sun-cell';
+    else if (day === 6) cell.className = 'sat-cell';
+    else cell.className = 'weekday-cell';
+
+    const dateHeader = document.createElement('div');
+    dateHeader.className = 'date-header';
+
+    const monthTag = document.createElement('div');
+    monthTag.className = 'date-month-tag';
+    monthTag.innerText = `${(cursor.getMonth() + 1).toString().padStart(2, '0')}월`;
+
+    const dayTag = document.createElement('div');
+    dayTag.className = 'date-day-tag';
+    dayTag.innerText = `${cursor.getDate()}일`;
+
+    dateHeader.appendChild(monthTag);
+    dateHeader.appendChild(dayTag);
+    cell.appendChild(dateHeader);
+
+    const key = getDateKey(cursor);
+    const dayItems = monthlyDatabase[key]
+      ? monthlyDatabase[key][cursor.getDate()]
+      : [];
+
+    if (dayItems && dayItems.length > 0) {
+      const itemContainer = document.createElement('div');
+      itemContainer.className = 'calendar-item-container';
+      dayItems.forEach((item) => {
+        if (item && item.trim() !== '') {
+          const itemBox = document.createElement('div');
+          itemBox.className = 'item-box';
+          itemBox.innerText = item;
+          itemBox.style.fontSize = currentFontSize;
+          itemContainer.appendChild(itemBox);
+        }
+      });
+      cell.appendChild(itemContainer);
+    }
+
+    row.appendChild(cell);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  while (row.childElementCount < 7) {
+    const emptyCell = document.createElement('td');
+    emptyCell.className = 'empty';
+    row.appendChild(emptyCell);
+  }
+
+  tbody.appendChild(row);
+  table.appendChild(thead);
+  table.appendChild(tbody);
+  calendarBody.appendChild(table);
 }
 
 function clearAllData() {
   if (confirm('정말 모든 일정을 초기화하고 처음부터 새로 작성하시겠습니까?')) {
     document.getElementById('studentName').value = '';
     monthlyDatabase = {};
-    checkAndInitCurrentMonthData();
+    initDateRangeInputs();
+    ensureSelectedRangeData();
     activeDays = [1];
     syncDayTabsAndLabel();
-    initDaySelect();
     renderItemInputs();
     updateCalendar();
   }
@@ -406,13 +504,12 @@ function clearAllData() {
 
 function exportData() {
   const name = document.getElementById('studentName').value || '이름없음';
-  const year = document.getElementById('yearSelect').value;
-  const month = document.getElementById('monthSelect').value;
+  const { startDate, endDate } = getSelectedRange();
 
   const packageData = {
     studentName: name,
-    year: year,
-    month: month,
+    startDate: document.getElementById('startDateInput').value,
+    endDate: document.getElementById('endDateInput').value,
     monthlyDatabase: monthlyDatabase,
     fontSize: currentFontSize,
   };
@@ -451,23 +548,24 @@ function importData(event) {
         importedData.studentName || '';
 
       if (importedData.monthlyDatabase) {
-        monthlyDatabase =
-          importedData.importedData || importedData.monthlyDatabase;
+        monthlyDatabase = importedData.monthlyDatabase;
       } else {
         monthlyDatabase = {};
       }
 
-      if (importedData.year)
-        document.getElementById('yearSelect').value = importedData.year;
-      if (importedData.month)
-        document.getElementById('monthSelect').value = importedData.month;
+      if (importedData.startDate) {
+        document.getElementById('startDateInput').value =
+          importedData.startDate;
+      }
+      if (importedData.endDate) {
+        document.getElementById('endDateInput').value = importedData.endDate;
+      }
       if (importedData.fontSize) {
         currentFontSize = importedData.fontSize;
         document.getElementById('globalFontSize').value = currentFontSize;
       }
 
-      initDaySelect();
-      checkAndInitCurrentMonthData();
+      ensureSelectedRangeData();
 
       activeDays = [1];
       syncDayTabsAndLabel();

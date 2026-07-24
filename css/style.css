@@ -260,23 +260,22 @@ button.secondary:hover {
   margin-bottom: 15px;
 }
 .title-area h1 {
-  text-align: center;
-   color: #55555;
+  text-align: right;
+  color: #555555;
   margin: 0 0 5px 0;
   font-size: 30px;
   font-weight: bold;
 }
 .title-area p {
-  text-align: right;  
+  text-align: right;
   margin: 10px 0 0 0;
   font-size: 25px;
-  color: #55555;
+  color: #555555;
   font-weight: bold;
 }
 
 /* 일반 화면에서의 로고 스타일 */
 .logo-img {
-
   margin: 0 auto 5px 0; /* 가운데 정렬 및 아래쪽 여백 */
   max-height: 60px; /* 로고 크기 조절 */
   width: auto;
@@ -285,6 +284,10 @@ button.secondary:hover {
 }
 
 /* 테이블 디자인 - auto 레이아웃으로 변경하여 자식 크기에 반응하도록 수정 */
+.calendar-body {
+  display: block;
+}
+
 .calendar-table {
   width: 100%;
   border-collapse: collapse;
@@ -314,7 +317,7 @@ button.secondary:hover {
 /* 일반 화면 셀 스타일 */
 .calendar-table td {
   border: 1px solid #ddd;
-  padding: 8px;
+  padding: 0;
   vertical-align: top;
   background-color: #ffffff;
   box-sizing: border-box;
@@ -328,17 +331,44 @@ button.secondary:hover {
 }
 
 /* 날짜 숫자 스타일 */
-.date-num {
-  font-weight: bold;
-  font-size: 16px;
-  margin-bottom: 6px;
-  color: #333;
-  display: inline-block;
+.date-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+  width: 100%;
+  background: #f3f6fa;
+  border: 0;
+  box-sizing: border-box;
 }
-td.sun-cell .date-num {
+.date-month-tag,
+.date-day-tag {
+  font-weight: bold;
+  font-size: 14px;
+  text-align: center;
+  padding: 0;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.date-month-tag {
+  background-color: #dbe7f2;
+  color: #455a64;
+}
+.date-day-tag {
+  background-color: #ebe7e7;
+  color: #333;
+}
+td.sun-cell .date-day-tag {
+  background-color: #fff0f0;
   color: #e74c3c;
 }
-td.sat-cell .date-num {
+td.sat-cell .date-day-tag {
+  background-color: #eef6ff;
   color: #2980b9;
 }
 
@@ -346,17 +376,19 @@ td.sat-cell .date-num {
 .calendar-item-container {
   display: flex;
   flex-direction: column;
-  gap: 2.5px;
+  gap: 0px;
   width: 100%;
   min-width: 0;
 }
 
 /* 아이템 박스 */
 .item-box {
-  width: 100%;
+  width: auto;
   box-sizing: border-box;
   padding: 0;
-  border-radius: 3px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
   font-weight: bold;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -364,18 +396,18 @@ td.sat-cell .date-num {
   line-height: 1.2;
 }
 td.weekday-cell .item-box {
-  background-color: #f4f6f8;
-  border-left: 3px solid #5e6e7d;
+  background: transparent;
+  border-left: none;
   color: #384b5e;
 }
 td.sat-cell .item-box {
-  background-color: #f0f7ff;
-  border-left: 3px solid #4a90e2;
+  background: transparent;
+  border-left: none;
   color: #2c3e50;
 }
 td.sun-cell .item-box {
-  background-color: #fff0f0;
-  border-left: 3px solid #e74c3c;
+  background: transparent;
+  border-left: none;
   color: #c0392b;
 }
 .producer {

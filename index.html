@@ -36,39 +36,59 @@
       </div>
 
       <div class="form-group">
-        <label for="yearSelect">📅 연도 / 월 선택</label>
+        <label>📅 달력 기간 설정</label>
         <div class="year-month-row">
-          <select id="yearSelect" onchange="onYearMonthChange()"></select>
-          <select id="monthSelect" onchange="onYearMonthChange()"></select>
+          <input type="date" id="startDateInput" onchange="onRangeChange()" />
+          <span style="align-self: center; font-weight: bold">~</span>
+          <input type="date" id="endDateInput" onchange="onRangeChange()" />
         </div>
       </div>
 
       <div class="form-group">
-        <label>📅 적용 날짜 범위 설정</label>
+        <label>📅 적용 날짜 범위 설정 (월 / 일)</label>
         <div class="year-month-row">
-          <select id="startDaySelect" onchange="renderItemInputs()"></select>
-          <span style="align-self: center; font-weight: bold;">~</span>
-          <select id="endDaySelect" onchange="renderItemInputs()"></select>
+          <select id="startMonthSelect" onchange="onRangeChange()"></select>
+          <select id="startDaySelect" onchange="onRangeChange()"></select>
+          <span style="align-self: center; font-weight: bold">~</span>
+          <select id="endMonthSelect" onchange="onRangeChange()"></select>
+          <select id="endDaySelect" onchange="onRangeChange()"></select>
         </div>
       </div>
 
       <div class="form-group">
         <label>📅 대상 요일 선택 (범위 내 해당 요일만 적용)</label>
         <div class="day-tabs" id="dayTabsContainer">
-          <button type="button" class="day-tab sun-tab" onclick="toggleDay(0)">일</button>
-          <button type="button" class="day-tab active" onclick="toggleDay(1)">월</button>
-          <button type="button" class="day-tab" onclick="toggleDay(2)">화</button>
-          <button type="button" class="day-tab" onclick="toggleDay(3)">수</button>
-          <button type="button" class="day-tab" onclick="toggleDay(4)">목</button>
-          <button type="button" class="day-tab" onclick="toggleDay(5)">금</button>
-          <button type="button" class="day-tab sat-tab" onclick="toggleDay(6)">토</button>
+          <button type="button" class="day-tab sun-tab" onclick="toggleDay(0)">
+            일
+          </button>
+          <button type="button" class="day-tab active" onclick="toggleDay(1)">
+            월
+          </button>
+          <button type="button" class="day-tab" onclick="toggleDay(2)">
+            화
+          </button>
+          <button type="button" class="day-tab" onclick="toggleDay(3)">
+            수
+          </button>
+          <button type="button" class="day-tab" onclick="toggleDay(4)">
+            목
+          </button>
+          <button type="button" class="day-tab" onclick="toggleDay(5)">
+            금
+          </button>
+          <button type="button" class="day-tab sat-tab" onclick="toggleDay(6)">
+            토
+          </button>
         </div>
 
         <div id="activeDayLabel">📍 월요일 일정 편집 중</div>
 
         <div class="font-size-control">
           <label for="globalFontSize">🔎 일정 글자 크기:</label>
-          <select id="globalFontSize" onchange="changeGlobalFontSize(this.value)">
+          <select
+            id="globalFontSize"
+            onchange="changeGlobalFontSize(this.value)"
+          >
             <option value="7.5px">아주 작게 (7.5px)</option>
             <option value="9px" selected>기본 (9px)</option>
             <option value="10.5px">조금 크게 (10.5px)</option>
@@ -129,25 +149,12 @@
     <div class="main-content">
       <div id="printArea" class="scheduler-print-area">
         <div class="title-area">
-          <h1 id="calendarTitle">공부 시간표를 작성해 주세요 </h1>
+          <h1 id="calendarTitle">공부 시간표를 작성해 주세요</h1>
           <img src="./images/gosu_logo.jpg" alt="GOSU 로고" class="logo-img" />
           <p id="calendarSubtitle">0000년 00월</p>
         </div>
 
-        <table class="calendar-table">
-          <thead>
-            <tr>
-              <th>일</th>
-              <th>월</th>
-              <th>화</th>
-              <th>수</th>
-              <th>목</th>
-              <th>금</th>
-              <th>토</th>
-            </tr>
-          </thead>
-          <tbody id="calendarBody"></tbody>
-        </table>
+        <div id="calendarBody" class="calendar-body"></div>
       </div>
     </div>
     <span class="producer">made by SYJ</span>
