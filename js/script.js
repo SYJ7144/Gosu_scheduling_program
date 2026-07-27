@@ -875,7 +875,7 @@ async function loadFromOnline(id) {
 }
 
 async function deleteFromOnline(id) {
-  if (!confirm('정말 이 온라인 일정을 삭제하시겠습니까?')) return;
+  if (!confirm('학생의 시간표를 삭제하시겠습니까?')) return;
   const client = getSupabaseClient();
   if (!client) return;
 
