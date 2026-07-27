@@ -788,12 +788,12 @@ async function openOnlineList() {
     .order('created_at', { ascending: false });
 
   if (error) {
-    body.innerHTML = `<p>목록을 불러오지 못했습니다: ${error.message}</p>`;
+    body.innerHTML = `<p>시간표를 불러오지 못했습니다: ${error.message}</p>`;
     return;
   }
 
   if (!data || data.length === 0) {
-    body.innerHTML = '<p>온라인에 저장된 일정이 없습니다.</p>';
+    body.innerHTML = '<p>온라인에 저장된 시간표가 없습니다.</p>';
     return;
   }
 
@@ -871,11 +871,11 @@ async function loadFromOnline(id) {
   updateCalendar();
   closeOnlineList();
 
-  alert(`${data.student_name || '선택'} 학생의 온라인 일정을 불러왔습니다!`);
+  alert(`${data.student_name || '선택'} 학생의 시간표를 불러왔습니다!`);
 }
 
 async function deleteFromOnline(id) {
-  if (!confirm('정말 이 온라인 일정을 삭제하시겠습니까?')) return;
+  if (!confirm(`${data.student_name} 시간표를 삭제하시겠습니까?`)) return;
 
   const client = getSupabaseClient();
   if (!client) return;
