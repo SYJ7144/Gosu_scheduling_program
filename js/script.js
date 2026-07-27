@@ -32,6 +32,8 @@ window.onload = function () {
   if (label) label.innerText = `${Math.round(printScale * 100)}%`;
   const number = document.getElementById('printScaleNumber');
   if (number) number.value = `${Math.round(printScale * 100)}`;
+
+  initAuthFlow();
 };
 
 function formatDateInput(date) {
@@ -600,10 +602,11 @@ function openPrintWindow() {
 }
 
 // ============================================================
-// ☁️ Supabase 온라인 저장소 연동
+// 🔐 Supabase 인증 및 접근 제어
 // ============================================================
 
 let supabaseClient = null;
+let currentUser = null;
 
 function getSupabaseClient() {
   if (typeof window.supabase === 'undefined') {
@@ -636,16 +639,119 @@ function getSupabaseClient() {
   return supabaseClient;
 }
 
-async function saveToOnline() {
+function showAppShell() {
+  const authScreen = document.getElementById('authScreen');
+  const appShell = document.getElementById('appShell');
+  if (authScreen) authScreen.classList.add('hidden');
+  if (appShell) appShell.classList.add('is-ready');
+}
+
+function showAuthScreen(message = '로그인 정보를 입력해 주세요.') {
+  const authScreen = document.getElementById('authScreen');
+  const appShell = document.getElementById('appShell');
+  if (authScreen) authScreen.classList.remove('hidden');
+  if (appShell) appShell.classList.remove('is-ready');
+
+  const authMessage = document.getElementById('authMessage');
+  if (authMessage) authMessage.textContent = message;
+}
+
+async function initAuthFlow() {
+  const client = getSupabaseClient();
+  if (!client) {
+    showAuthScreen('Supabase 연결이 필요합니다.');
+    return;
+  }
+
+  const {
+    data: { session },
+  } = await client.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    showAppShell();
+    return;
+  }
+
+  showAuthScreen();
+
+  client.auth.onAuthStateChange((event, session) => {
+    if (session) {
+      currentUser = session.user;
+      showAppShell();
+    } else {
+      currentUser = null;
+      showAuthScreen('로그아웃되었습니다. 다시 로그인해 주세요.');
+    }
+  });
+}
+
+async function handleAuthSubmit(mode) {
   const client = getSupabaseClient();
   if (!client) return;
 
-  const name = document.getElementById('studentName').value.trim() || '이름없음';
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const messageEl = document.getElementById('authMessage');
+
+  if (!email || !password) {
+    if (messageEl) {
+      messageEl.textContent = '이메일과 비밀번호를 모두 입력해 주세요.';
+      messageEl.style.color = '#e74c3c';
+    }
+    return;
+  }
+
+  if (mode === 'signUp') {
+    const { data, error } = await client.auth.signUp({ email, password });
+    if (error) {
+      if (messageEl) {
+        messageEl.textContent = error.message;
+        messageEl.style.color = '#e74c3c';
+      }
+      return;
+    }
+    if (messageEl) {
+      messageEl.textContent =
+        '회원가입 요청이 완료되었습니다. 이메일 인증을 확인해 주세요.';
+      messageEl.style.color = '#4a90e2';
+    }
+    return;
+  }
+
+  const { data, error } = await client.auth.signInWithPassword({
+    email,
+    password,
+  });
+  if (error) {
+    if (messageEl) {
+      messageEl.textContent = error.message;
+      messageEl.style.color = '#e74c3c';
+    }
+    return;
+  }
+
+  if (data?.session) {
+    currentUser = data.session.user;
+    showAppShell();
+  }
+}
+
+async function saveToOnline() {
+  const client = getSupabaseClient();
+  if (!client) return;
+  if (!currentUser) {
+    alert('로그인한 사용자만 저장할 수 있습니다.');
+    return;
+  }
+
+  const name =
+    document.getElementById('studentName').value.trim() || '이름없음';
   const startDate = document.getElementById('startDateInput').value;
   const endDate = document.getElementById('endDateInput').value;
 
   const { error } = await client.from('schedules').insert([
     {
+      owner_id: currentUser.id,
       student_name: name,
       start_date: startDate,
       end_date: endDate,
@@ -665,6 +771,10 @@ async function saveToOnline() {
 async function openOnlineList() {
   const client = getSupabaseClient();
   if (!client) return;
+  if (!currentUser) {
+    alert('로그인한 사용자만 목록을 볼 수 있습니다.');
+    return;
+  }
 
   const modal = document.getElementById('onlineListModal');
   const body = document.getElementById('onlineListBody');
@@ -674,6 +784,7 @@ async function openOnlineList() {
   const { data, error } = await client
     .from('schedules')
     .select('id, student_name, start_date, end_date, created_at')
+    .eq('owner_id', currentUser.id)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -728,6 +839,7 @@ async function loadFromOnline(id) {
     .from('schedules')
     .select('*')
     .eq('id', id)
+    .eq('owner_id', currentUser.id)
     .single();
 
   if (error || !data) {
@@ -768,7 +880,11 @@ async function deleteFromOnline(id) {
   const client = getSupabaseClient();
   if (!client) return;
 
-  const { error } = await client.from('schedules').delete().eq('id', id);
+  const { error } = await client
+    .from('schedules')
+    .delete()
+    .eq('id', id)
+    .eq('owner_id', currentUser.id);
 
   if (error) {
     alert(`삭제에 실패했습니다: ${error.message}`);

@@ -13,174 +13,228 @@
     <link rel="stylesheet" href="./css/style.css" />
   </head>
   <body>
-    <div class="sidebar">
-      <h2>📋 스케쥴러 설정</h2>
-
-      <div class="btn-row">
-        <button type="button" onclick="exportData()" class="btn-save">
-          📄 JSON 추출
-        </button>
-        <button type="button" onclick="triggerFileInput()" class="btn-import">
-          📤 JSON 업로드
-        </button>
+    <div id="authScreen" class="auth-screen">
+      <div class="auth-card">
+        <h2>🔐 관리자 로그인</h2>
+        <p>학생 일정 정보를 확인하려면 먼저 로그인해 주세요.</p>
+        <div class="auth-form">
+          <input id="authEmail" type="email" placeholder="이메일" />
+          <input id="authPassword" type="password" placeholder="비밀번호" />
+          <div class="auth-actions">
+            <button type="button" onclick="handleAuthSubmit('signIn')">
+              로그인
+            </button>
+            <button
+              type="button"
+              class="secondary"
+              onclick="handleAuthSubmit('signUp')"
+            >
+              회원가입
+            </button>
+          </div>
+          <p id="authMessage" class="auth-message">
+            로그인 정보를 입력해 주세요.
+          </p>
+        </div>
       </div>
+    </div>
 
-      <div class="form-group online-group">
-        <label>☁️ 온라인 저장소</label>
+    <div id="appShell" class="app-shell">
+      <div class="sidebar">
+        <h2>📋 스케쥴러 설정</h2>
+
         <div class="btn-row">
-          <button type="button" onclick="saveToOnline()" class="btn-online-save">
-            ☁️ 온라인에 저장
+          <button type="button" onclick="exportData()" class="btn-save">
+            📄 JSON 추출
           </button>
-          <button type="button" onclick="openOnlineList()" class="btn-online-list">
-            📜 온라인 목록 보기
-          </button>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label for="studentName">👤 학생 이름</label>
-        <input
-          type="text"
-          id="studentName"
-          value=""
-          placeholder="학생 이름을 입력하세요"
-          oninput="updateCalendar()"
-        />
-      </div>
-
-      <div class="form-group">
-        <label>📅 달력 기간 설정</label>
-        <div class="year-month-row">
-          <input type="date" id="startDateInput" onchange="onRangeChange()" />
-          <span style="align-self: center; font-weight: bold">~</span>
-          <input type="date" id="endDateInput" onchange="onRangeChange()" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>📅 적용 날짜 범위 설정 (월 / 일)</label>
-        <div class="year-month-row">
-          <select id="startMonthSelect" onchange="onRangeChange()"></select>
-          <select id="startDaySelect" onchange="onRangeChange()"></select>
-          <span style="align-self: center; font-weight: bold">~</span>
-          <select id="endMonthSelect" onchange="onRangeChange()"></select>
-          <select id="endDaySelect" onchange="onRangeChange()"></select>
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label>📅 대상 요일 선택 (범위 내 해당 요일만 적용)</label>
-        <div class="day-tabs" id="dayTabsContainer">
-          <button type="button" class="day-tab sun-tab" onclick="toggleDay(0)">
-            일
-          </button>
-          <button type="button" class="day-tab active" onclick="toggleDay(1)">
-            월
-          </button>
-          <button type="button" class="day-tab" onclick="toggleDay(2)">
-            화
-          </button>
-          <button type="button" class="day-tab" onclick="toggleDay(3)">
-            수
-          </button>
-          <button type="button" class="day-tab" onclick="toggleDay(4)">
-            목
-          </button>
-          <button type="button" class="day-tab" onclick="toggleDay(5)">
-            금
-          </button>
-          <button type="button" class="day-tab sat-tab" onclick="toggleDay(6)">
-            토
+          <button type="button" onclick="triggerFileInput()" class="btn-import">
+            📤 JSON 업로드
           </button>
         </div>
 
-        <div id="activeDayLabel">📍 월요일 일정 편집 중</div>
-
-        <div class="font-size-control">
-          <label for="globalFontSize">🔎 일정 글자 크기:</label>
-          <select
-            id="globalFontSize"
-            onchange="changeGlobalFontSize(this.value)"
-          >
-            <option value="7.5px">아주 작게 (7.5px)</option>
-            <option value="9px" selected>기본 (9px)</option>
-            <option value="10.5px">조금 크게 (10.5px)</option>
-            <option value="13px">크게 (13px)</option>
-          </select>
+        <div class="form-group online-group">
+          <label>☁️ 온라인 저장소</label>
+          <div class="btn-row">
+            <button
+              type="button"
+              onclick="saveToOnline()"
+              class="btn-online-save"
+            >
+              ☁️ 온라인에 저장
+            </button>
+            <button
+              type="button"
+              onclick="openOnlineList()"
+              class="btn-online-list"
+            >
+              📜 온라인 목록 보기
+            </button>
+          </div>
         </div>
 
-        <div id="itemInputs" class="item-input-container"></div>
-        <button type="button" class="secondary" onclick="addItemInput()">
-          ➕ 항목 추가
+        <div class="form-group">
+          <label for="studentName">👤 학생 이름</label>
+          <input
+            type="text"
+            id="studentName"
+            value=""
+            placeholder="학생 이름을 입력하세요"
+            oninput="updateCalendar()"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>📅 달력 기간 설정</label>
+          <div class="year-month-row">
+            <input type="date" id="startDateInput" onchange="onRangeChange()" />
+            <span style="align-self: center; font-weight: bold">~</span>
+            <input type="date" id="endDateInput" onchange="onRangeChange()" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>📅 적용 날짜 범위 설정 (월 / 일)</label>
+          <div class="year-month-row">
+            <select id="startMonthSelect" onchange="onRangeChange()"></select>
+            <select id="startDaySelect" onchange="onRangeChange()"></select>
+            <span style="align-self: center; font-weight: bold">~</span>
+            <select id="endMonthSelect" onchange="onRangeChange()"></select>
+            <select id="endDaySelect" onchange="onRangeChange()"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>📅 대상 요일 선택 (범위 내 해당 요일만 적용)</label>
+          <div class="day-tabs" id="dayTabsContainer">
+            <button
+              type="button"
+              class="day-tab sun-tab"
+              onclick="toggleDay(0)"
+            >
+              일
+            </button>
+            <button type="button" class="day-tab active" onclick="toggleDay(1)">
+              월
+            </button>
+            <button type="button" class="day-tab" onclick="toggleDay(2)">
+              화
+            </button>
+            <button type="button" class="day-tab" onclick="toggleDay(3)">
+              수
+            </button>
+            <button type="button" class="day-tab" onclick="toggleDay(4)">
+              목
+            </button>
+            <button type="button" class="day-tab" onclick="toggleDay(5)">
+              금
+            </button>
+            <button
+              type="button"
+              class="day-tab sat-tab"
+              onclick="toggleDay(6)"
+            >
+              토
+            </button>
+          </div>
+
+          <div id="activeDayLabel">📍 월요일 일정 편집 중</div>
+
+          <div class="font-size-control">
+            <label for="globalFontSize">🔎 일정 글자 크기:</label>
+            <select
+              id="globalFontSize"
+              onchange="changeGlobalFontSize(this.value)"
+            >
+              <option value="7.5px">아주 작게 (7.5px)</option>
+              <option value="9px" selected>기본 (9px)</option>
+              <option value="10.5px">조금 크게 (10.5px)</option>
+              <option value="13px">크게 (13px)</option>
+            </select>
+          </div>
+
+          <div id="itemInputs" class="item-input-container"></div>
+          <button type="button" class="secondary" onclick="addItemInput()">
+            ➕ 항목 추가
+          </button>
+        </div>
+
+        <div class="form-group clear-section">
+          <button type="button" onclick="clearAllData()" class="clear-btn">
+            🔄 화면 전체 초기화
+          </button>
+        </div>
+
+        <div class="form-group print-scale-group">
+          <label for="printScale">🔎 pdf 저장 배율</label>
+          <p></p>
+          <input
+            type="range"
+            id="printScale"
+            min="0.6"
+            max="1.0"
+            step="0.01"
+            value="0.9"
+            oninput="updatePrintScale(this.value)"
+          />
+          <div class="print-scale-value" id="printScaleValue">90%</div>
+          <input
+            type="number"
+            id="printScaleNumber"
+            class="print-scale-number"
+            min="60"
+            max="100"
+            step="1"
+            value="90"
+            oninput="updatePrintScale(this.value)"
+          />
+        </div>
+
+        <button type="button" onclick="openPrintWindow()" class="btn-print">
+          🖨️ 인쇄
         </button>
-      </div>
 
-      <div class="form-group clear-section">
-        <button type="button" onclick="clearAllData()" class="clear-btn">
-          🔄 화면 전체 초기화
-        </button>
-      </div>
-
-      <div class="form-group print-scale-group">
-        <label for="printScale">🔎 pdf 저장 배율</label>
-        <p></p>
         <input
-          type="range"
-          id="printScale"
-          min="0.6"
-          max="1.0"
-          step="0.01"
-          value="0.9"
-          oninput="updatePrintScale(this.value)"
-        />
-        <div class="print-scale-value" id="printScaleValue">90%</div>
-        <input
-          type="number"
-          id="printScaleNumber"
-          class="print-scale-number"
-          min="60"
-          max="100"
-          step="1"
-          value="90"
-          oninput="updatePrintScale(this.value)"
+          type="file"
+          id="fileInput"
+          accept=".json"
+          class="file-input"
+          onchange="importData(event)"
         />
       </div>
 
-      <button type="button" onclick="openPrintWindow()" class="btn-print">
-        🖨️ 인쇄
-      </button>
+      <div class="main-content">
+        <div id="printArea" class="scheduler-print-area">
+          <div class="title-area">
+            <h1 id="calendarTitle">공부 시간표를 작성해 주세요</h1>
+            <img
+              src="./images/gosu_logo.jpg"
+              alt="GOSU 로고"
+              class="logo-img"
+            />
+            <p id="calendarSubtitle">0000년 00월</p>
+          </div>
 
-      <input
-        type="file"
-        id="fileInput"
-        accept=".json"
-        class="file-input"
-        onchange="importData(event)"
-      />
-    </div>
-
-    <div class="main-content">
-      <div id="printArea" class="scheduler-print-area">
-        <div class="title-area">
-          <h1 id="calendarTitle">공부 시간표를 작성해 주세요</h1>
-          <img src="./images/gosu_logo.jpg" alt="GOSU 로고" class="logo-img" />
-          <p id="calendarSubtitle">0000년 00월</p>
+          <div id="calendarBody" class="calendar-body"></div>
         </div>
-
-        <div id="calendarBody" class="calendar-body"></div>
       </div>
-    </div>
-    <span class="producer">made by SYJ</span>
+      <span class="producer">made by SYJ</span>
 
-    <!-- 온라인 목록 모달 -->
-    <div id="onlineListModal" class="online-modal-overlay">
-      <div class="online-modal-box">
-        <div class="online-modal-header">
-          <h3>☁️ 온라인에 저장된 일정 목록</h3>
-          <button type="button" class="online-modal-close" onclick="closeOnlineList()">✕</button>
-        </div>
-        <div id="onlineListBody" class="online-modal-body">
-          <p>불러오는 중...</p>
+      <!-- 온라인 목록 모달 -->
+      <div id="onlineListModal" class="online-modal-overlay">
+        <div class="online-modal-box">
+          <div class="online-modal-header">
+            <h3>☁️ 온라인에 저장된 일정 목록</h3>
+            <button
+              type="button"
+              class="online-modal-close"
+              onclick="closeOnlineList()"
+            >
+              ✕
+            </button>
+          </div>
+          <div id="onlineListBody" class="online-modal-body">
+            <p>불러오는 중...</p>
+          </div>
         </div>
       </div>
     </div>
