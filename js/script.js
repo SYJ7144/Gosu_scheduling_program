@@ -239,12 +239,21 @@ function getTargetDates() {
   const startDay = parseInt(document.getElementById('startDaySelect').value);
   const endMonth = parseInt(document.getElementById('endMonthSelect').value);
   const endDay = parseInt(document.getElementById('endDaySelect').value);
+
   const rangeStart = new Date(
     startDate.getFullYear(),
     startMonth - 1,
     startDay,
   );
-  const rangeEnd = new Date(endDate.getFullYear(), endMonth - 1, endDay);
+  let rangeEnd = new Date(endDate.getFullYear(), endMonth - 1, endDay);
+
+  // [수정] 적용 범위가 연도를 넘어가는 경우(예: 11월~2월) rangeEnd가
+  // rangeStart보다 앞서게 되어 반복 규칙이 전혀 적용되지 않는 문제를 방지.
+  // rangeEnd가 rangeStart보다 이전이면 다음 해로 넘어가는 규칙으로 간주하고 1년을 더해준다.
+  if (rangeEnd < rangeStart) {
+    rangeEnd = new Date(rangeEnd);
+    rangeEnd.setFullYear(rangeEnd.getFullYear() + 1);
+  }
 
   const targets = [];
   const cursor = new Date(rangeStart);
@@ -588,4 +597,187 @@ function importData(event) {
 
 function openPrintWindow() {
   window.print();
+}
+
+// ============================================================
+// ☁️ Supabase 온라인 저장소 연동
+// ============================================================
+
+let supabaseClient = null;
+
+function getSupabaseClient() {
+  if (typeof window.supabase === 'undefined') {
+    alert(
+      'Supabase 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해주세요.',
+    );
+    return null;
+  }
+
+  if (
+    typeof SUPABASE_URL === 'undefined' ||
+    typeof SUPABASE_ANON_KEY === 'undefined' ||
+    !SUPABASE_URL ||
+    !SUPABASE_ANON_KEY ||
+    SUPABASE_URL.includes('YOUR_') ||
+    SUPABASE_ANON_KEY.includes('YOUR_')
+  ) {
+    alert(
+      '온라인 저장소 설정이 필요합니다.\njs/supabase-config.js 파일에 Supabase URL과 anon key를 입력해주세요.',
+    );
+    return null;
+  }
+
+  if (!supabaseClient) {
+    supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_ANON_KEY,
+    );
+  }
+  return supabaseClient;
+}
+
+async function saveToOnline() {
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  const name = document.getElementById('studentName').value.trim() || '이름없음';
+  const startDate = document.getElementById('startDateInput').value;
+  const endDate = document.getElementById('endDateInput').value;
+
+  const { error } = await client.from('schedules').insert([
+    {
+      student_name: name,
+      start_date: startDate,
+      end_date: endDate,
+      monthly_database: monthlyDatabase,
+      font_size: currentFontSize,
+    },
+  ]);
+
+  if (error) {
+    alert(`온라인 저장에 실패했습니다: ${error.message}`);
+    return;
+  }
+
+  alert(`${name} 학생의 일정을 온라인에 저장했습니다!`);
+}
+
+async function openOnlineList() {
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  const modal = document.getElementById('onlineListModal');
+  const body = document.getElementById('onlineListBody');
+  modal.style.display = 'flex';
+  body.innerHTML = '<p>불러오는 중...</p>';
+
+  const { data, error } = await client
+    .from('schedules')
+    .select('id, student_name, start_date, end_date, created_at')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    body.innerHTML = `<p>목록을 불러오지 못했습니다: ${error.message}</p>`;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    body.innerHTML = '<p>온라인에 저장된 일정이 없습니다.</p>';
+    return;
+  }
+
+  body.innerHTML = '';
+  data.forEach((item) => {
+    const createdAt = item.created_at
+      ? new Date(item.created_at).toLocaleString('ko-KR')
+      : '';
+
+    const row = document.createElement('div');
+    row.className = 'online-item-row';
+    row.innerHTML = `
+      <div class="online-item-info">
+        <strong>${item.student_name}</strong>
+        <span>${item.start_date} ~ ${item.end_date}</span>
+        <span>${createdAt}</span>
+      </div>
+      <div class="online-item-actions">
+        <button type="button" class="online-load-btn" data-id="${item.id}">불러오기</button>
+        <button type="button" class="online-delete-btn" data-id="${item.id}">삭제</button>
+      </div>
+    `;
+    body.appendChild(row);
+  });
+
+  body.querySelectorAll('.online-load-btn').forEach((btn) => {
+    btn.addEventListener('click', () =>
+      loadFromOnline(btn.getAttribute('data-id')),
+    );
+  });
+  body.querySelectorAll('.online-delete-btn').forEach((btn) => {
+    btn.addEventListener('click', () =>
+      deleteFromOnline(btn.getAttribute('data-id')),
+    );
+  });
+}
+
+async function loadFromOnline(id) {
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  const { data, error } = await client
+    .from('schedules')
+    .select('*')
+    .eq('id', id)
+    .single();
+
+  if (error || !data) {
+    alert(`불러오기에 실패했습니다: ${error ? error.message : '데이터 없음'}`);
+    return;
+  }
+
+  document.getElementById('studentName').value = data.student_name || '';
+  monthlyDatabase = data.monthly_database || {};
+
+  if (data.start_date) {
+    document.getElementById('startDateInput').value = data.start_date;
+  }
+  if (data.end_date) {
+    document.getElementById('endDateInput').value = data.end_date;
+  }
+  if (data.font_size) {
+    currentFontSize = data.font_size;
+    document.getElementById('globalFontSize').value = currentFontSize;
+  }
+
+  initRangeSelectors();
+  ensureSelectedRangeData();
+
+  activeDays = [1];
+  syncDayTabsAndLabel();
+
+  renderItemInputs();
+  updateCalendar();
+  closeOnlineList();
+
+  alert(`${data.student_name || '선택'} 학생의 온라인 일정을 불러왔습니다!`);
+}
+
+async function deleteFromOnline(id) {
+  if (!confirm('정말 이 온라인 일정을 삭제하시겠습니까?')) return;
+
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  const { error } = await client.from('schedules').delete().eq('id', id);
+
+  if (error) {
+    alert(`삭제에 실패했습니다: ${error.message}`);
+    return;
+  }
+
+  openOnlineList();
+}
+
+function closeOnlineList() {
+  document.getElementById('onlineListModal').style.display = 'none';
 }
