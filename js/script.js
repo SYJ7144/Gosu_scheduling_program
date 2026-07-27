@@ -9,13 +9,9 @@ const dayNames = [
   '토요일',
 ];
 
-let activeDays = [1]; // 선택된 요일 (0: 일 ~ 6: 토)
+let activeDays = [1];
 let currentFontSize = '9px';
 let printScale = 0.9;
-
-const today = new Date();
-let currentYear = today.getFullYear();
-let currentMonth = today.getMonth();
 
 window.onload = function () {
   initDateRangeInputs();
@@ -66,55 +62,133 @@ function initDateRangeInputs() {
   endDateInput.value = formatDateInput(defaultEnd);
 }
 
+// 1. [핵심] 달력 기간 내에서만 선택할 수 있도록 월/일 옵션 생성
 function initRangeSelectors() {
   const startDate = parseDateInput(
     document.getElementById('startDateInput').value,
   );
   const endDate = parseDateInput(document.getElementById('endDateInput').value);
-  const startMonthSelect = document.getElementById('startMonthSelect');
-  const startDaySelect = document.getElementById('startDaySelect');
-  const endMonthSelect = document.getElementById('endMonthSelect');
-  const endDaySelect = document.getElementById('endDaySelect');
 
-  const prevStartMonth = startMonthSelect.value;
-  const prevStartDay = startDaySelect.value;
-  const prevEndMonth = endMonthSelect.value;
-  const prevEndDay = endDaySelect.value;
+  if (!startDate || !endDate) return;
+
+  const startMonthSelect = document.getElementById('startMonthSelect');
+  const endMonthSelect = document.getElementById('endMonthSelect');
+
+  // 가능 월 계산 (시작월 ~ 종료월)
+  const availableMonths = [];
+  let curr = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+  const endLimit = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
+
+  while (curr <= endLimit) {
+    availableMonths.push({
+      year: curr.getFullYear(),
+      month: curr.getMonth() + 1,
+    });
+    curr.setMonth(curr.getMonth() + 1);
+  }
 
   startMonthSelect.innerHTML = '';
   endMonthSelect.innerHTML = '';
-  startDaySelect.innerHTML = '';
-  endDaySelect.innerHTML = '';
 
-  for (let i = 1; i <= 12; i++) {
-    const optStart = document.createElement('option');
-    optStart.value = i;
-    optStart.innerText = `${i}월`;
-    startMonthSelect.appendChild(optStart);
+  availableMonths.forEach((m) => {
+    startMonthSelect.appendChild(new Option(`${m.month}월`, m.month));
+    endMonthSelect.appendChild(new Option(`${m.month}월`, m.month));
+  });
 
-    const optEnd = document.createElement('option');
-    optEnd.value = i;
-    optEnd.innerText = `${i}월`;
-    endMonthSelect.appendChild(optEnd);
+  // 초기 월 값 세팅
+  startMonthSelect.value = startDate.getMonth() + 1;
+  endMonthSelect.value = endDate.getMonth() + 1;
+
+  // 일(Day) 옵션 동적 갱신
+  updateDayOptions('start');
+  updateDayOptions('end');
+
+  startDaySelect.value = startDate.getDate();
+  endDaySelect.value = endDate.getDate();
+}
+
+// 선택된 월에 따라 허용 가능한 일(Day)만 선택지에 제공
+function updateDayOptions(type) {
+  const startDate = parseDateInput(
+    document.getElementById('startDateInput').value,
+  );
+  const endDate = parseDateInput(document.getElementById('endDateInput').value);
+  if (!startDate || !endDate) return;
+
+  const monthSelect = document.getElementById(
+    type === 'start' ? 'startMonthSelect' : 'endMonthSelect',
+  );
+  const daySelect = document.getElementById(
+    type === 'start' ? 'startDaySelect' : 'endDaySelect',
+  );
+
+  const selectedMonth = parseInt(monthSelect.value);
+  const prevDayVal = parseInt(daySelect.value) || 1;
+
+  // 선택한 월의 연도 추정
+  let targetYear = startDate.getFullYear();
+  if (selectedMonth < startDate.getMonth() + 1) {
+    targetYear = endDate.getFullYear();
   }
 
-  for (let i = 1; i <= 31; i++) {
-    const optStart = document.createElement('option');
-    optStart.value = i;
-    optStart.innerText = `${i}일`;
-    startDaySelect.appendChild(optStart);
+  // 기본 일 범위 (1일 ~ 해당 월의 마지막 날)
+  const lastDayOfMonth = new Date(targetYear, selectedMonth, 0).getDate();
+  let minDay = 1;
+  let maxDay = lastDayOfMonth;
 
-    const optEnd = document.createElement('option');
-    optEnd.value = i;
-    optEnd.innerText = `${i}일`;
-    endDaySelect.appendChild(optEnd);
+  // 시작일 선택창인 경우 달력 시작일 이전은 제한
+  if (selectedMonth === startDate.getMonth() + 1) {
+    minDay = startDate.getDate();
+  }
+  // 종료일 선택창인 경우 달력 종료일 이후는 제한
+  if (selectedMonth === endDate.getMonth() + 1) {
+    maxDay = endDate.getDate();
   }
 
-  startMonthSelect.value =
-    prevStartMonth || (startDate ? startDate.getMonth() + 1 : 1);
-  startDaySelect.value = prevStartDay || (startDate ? startDate.getDate() : 1);
-  endMonthSelect.value = prevEndMonth || (endDate ? endDate.getMonth() + 1 : 1);
-  endDaySelect.value = prevEndDay || (endDate ? endDate.getDate() : 31);
+  daySelect.innerHTML = '';
+  for (let d = minDay; d <= maxDay; d++) {
+    daySelect.appendChild(new Option(`${d}일`, d));
+  }
+
+  // 이전에 선택해둔 일자가 유효범위 안이면 유지, 아니면 최솟값 세팅
+  if (prevDayVal >= minDay && prevDayVal <= maxDay) {
+    daySelect.value = prevDayVal;
+  } else {
+    daySelect.value = minDay;
+  }
+}
+
+function onStartMonthChange() {
+  updateDayOptions('start');
+  onCustomRangeSelect();
+}
+
+function onEndMonthChange() {
+  updateDayOptions('end');
+  onCustomRangeSelect();
+}
+
+function onCalendarRangeChange() {
+  const startDate = parseDateInput(
+    document.getElementById('startDateInput').value,
+  );
+  if (startDate) {
+    const endDateInput = document.getElementById('endDateInput');
+    const syncedEnd = new Date(startDate);
+    syncedEnd.setDate(syncedEnd.getDate() + 30);
+    endDateInput.value = formatDateInput(syncedEnd);
+  }
+
+  initRangeSelectors();
+  ensureSelectedRangeData();
+  renderItemInputs();
+  updateCalendar();
+}
+
+function onCustomRangeSelect() {
+  ensureSelectedRangeData();
+  renderItemInputs();
+  updateCalendar();
 }
 
 function getSelectedRange() {
@@ -148,23 +222,6 @@ function ensureSelectedRangeData() {
 
     cursor.setDate(cursor.getDate() + 1);
   }
-}
-
-function onRangeChange() {
-  const startDateInput = document.getElementById('startDateInput');
-  const endDateInput = document.getElementById('endDateInput');
-  const startDate = parseDateInput(startDateInput.value);
-
-  if (startDate) {
-    const syncedEndDate = new Date(startDate);
-    syncedEndDate.setDate(syncedEndDate.getDate() + 30);
-    endDateInput.value = formatDateInput(syncedEndDate);
-  }
-
-  initRangeSelectors();
-  ensureSelectedRangeData();
-  renderItemInputs();
-  updateCalendar();
 }
 
 function toggleDay(dayIndex) {
@@ -242,27 +299,25 @@ function getTargetDates() {
   const endMonth = parseInt(document.getElementById('endMonthSelect').value);
   const endDay = parseInt(document.getElementById('endDaySelect').value);
 
-  const rangeStart = new Date(
-    startDate.getFullYear(),
-    startMonth - 1,
-    startDay,
-  );
-  let rangeEnd = new Date(endDate.getFullYear(), endMonth - 1, endDay);
+  // 연도 자동 보정
+  let startYear = startDate.getFullYear();
+  if (startMonth < startDate.getMonth() + 1) startYear = endDate.getFullYear();
 
-  // [수정] 적용 범위가 연도를 넘어가는 경우(예: 11월~2월) rangeEnd가
-  // rangeStart보다 앞서게 되어 반복 규칙이 전혀 적용되지 않는 문제를 방지.
-  // rangeEnd가 rangeStart보다 이전이면 다음 해로 넘어가는 규칙으로 간주하고 1년을 더해준다.
-  if (rangeEnd < rangeStart) {
-    rangeEnd = new Date(rangeEnd);
-    rangeEnd.setFullYear(rangeEnd.getFullYear() + 1);
-  }
+  let endYear = startDate.getFullYear();
+  if (endMonth < startDate.getMonth() + 1) endYear = endDate.getFullYear();
+
+  const rangeStart = new Date(startYear, startMonth - 1, startDay);
+  const rangeEnd = new Date(endYear, endMonth - 1, endDay);
 
   const targets = [];
   const cursor = new Date(rangeStart);
-  const safeEnd = rangeEnd < endDate ? rangeEnd : endDate;
 
-  while (cursor <= safeEnd) {
-    if (cursor >= startDate && activeDays.includes(cursor.getDay())) {
+  while (cursor <= rangeEnd) {
+    if (
+      cursor >= startDate &&
+      cursor <= endDate &&
+      activeDays.includes(cursor.getDay())
+    ) {
       targets.push(new Date(cursor));
     }
     cursor.setDate(cursor.getDate() + 1);
@@ -505,6 +560,7 @@ function clearAllData() {
     document.getElementById('studentName').value = '';
     monthlyDatabase = {};
     initDateRangeInputs();
+    initRangeSelectors();
     ensureSelectedRangeData();
     activeDays = [1];
     syncDayTabsAndLabel();
@@ -515,7 +571,6 @@ function clearAllData() {
 
 function exportData() {
   const name = document.getElementById('studentName').value || '이름없음';
-  const { startDate, endDate } = getSelectedRange();
 
   const packageData = {
     studentName: name,
@@ -576,6 +631,7 @@ function importData(event) {
         document.getElementById('globalFontSize').value = currentFontSize;
       }
 
+      initRangeSelectors();
       ensureSelectedRangeData();
 
       activeDays = [1];
@@ -602,7 +658,7 @@ function openPrintWindow() {
 }
 
 // ============================================================
-// 🔐 Supabase 인증 및 접근 제어
+// 🔐 Supabase 인증 및 온라인 기능
 // ============================================================
 
 let supabaseClient = null;
@@ -620,12 +676,10 @@ function getSupabaseClient() {
     typeof SUPABASE_URL === 'undefined' ||
     typeof SUPABASE_ANON_KEY === 'undefined' ||
     !SUPABASE_URL ||
-    !SUPABASE_ANON_KEY ||
-    SUPABASE_URL.includes('YOUR_') ||
-    SUPABASE_ANON_KEY.includes('YOUR_')
+    !SUPABASE_ANON_KEY
   ) {
     alert(
-      '온라인 저장소 설정이 필요합니다.\njs/supabase-config.js 파일에 Supabase URL과 anon key를 입력해주세요.',
+      '온라인 저장소 설정이 필요합니다.\njs/supabase-config.js 파일의 설정을 확인해주세요.',
     );
     return null;
   }
@@ -736,6 +790,21 @@ async function handleAuthSubmit(mode) {
   }
 }
 
+async function handleLogout() {
+  const client = getSupabaseClient();
+  if (!client) return;
+
+  if (confirm('로그아웃하시겠습니까?')) {
+    const { error } = await client.auth.signOut();
+    if (error) {
+      alert(`로그아웃 오류: ${error.message}`);
+    } else {
+      currentUser = null;
+      showAuthScreen('로그아웃되었습니다.');
+    }
+  }
+}
+
 async function saveToOnline() {
   const client = getSupabaseClient();
   if (!client) return;
@@ -766,6 +835,23 @@ async function saveToOnline() {
   }
 
   alert(`${name} 학생의 일정을 온라인에 저장했습니다!`);
+
+  // 이미 목록 창이 열려있는 상태라면 바로 갱신
+  if (
+    document.getElementById('appShell').classList.contains('show-online-panel')
+  ) {
+    fetchOnlineSchedules();
+  }
+}
+
+// 2. [핵심] 우측 고정 레이아웃 토글
+function toggleOnlineList() {
+  const appShell = document.getElementById('appShell');
+  if (appShell.classList.contains('show-online-panel')) {
+    closeOnlineList();
+  } else {
+    openOnlineList();
+  }
 }
 
 async function openOnlineList() {
@@ -776,10 +862,16 @@ async function openOnlineList() {
     return;
   }
 
-  const modal = document.getElementById('onlineListModal');
+  const appShell = document.getElementById('appShell');
+  appShell.classList.add('show-online-panel');
+
+  fetchOnlineSchedules();
+}
+
+async function fetchOnlineSchedules() {
+  const client = getSupabaseClient();
   const body = document.getElementById('onlineListBody');
-  modal.style.display = 'flex';
-  body.innerHTML = '<p>불러오는 중...</p>';
+  body.innerHTML = '<div class="online-loading">☁️ 목록을 불러오는 중...</div>';
 
   const { data, error } = await client
     .from('schedules')
@@ -788,43 +880,55 @@ async function openOnlineList() {
     .order('created_at', { ascending: false });
 
   if (error) {
-    body.innerHTML = `<p>시간표를 불러오지 못했습니다: ${error.message}</p>`;
+    body.innerHTML = `<div class="online-empty">시간표를 불러오지 못했습니다.<br><small>${error.message}</small></div>`;
     return;
   }
 
   if (!data || data.length === 0) {
-    body.innerHTML = '<p>온라인에 저장된 시간표가 없습니다.</p>';
+    body.innerHTML =
+      '<div class="online-empty">📂 저장된 온라인 시간표가 없습니다.</div>';
     return;
   }
 
   body.innerHTML = '';
   data.forEach((item) => {
     const createdAt = item.created_at
-      ? new Date(item.created_at).toLocaleString('ko-KR')
+      ? new Date(item.created_at).toLocaleDateString('ko-KR', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
       : '';
 
     const row = document.createElement('div');
-    row.className = 'online-item-row';
+    row.className = 'online-card';
     row.innerHTML = `
-      <div class="online-item-info">
-        <strong>${item.student_name}</strong>
-        <span>${item.start_date} ~ ${item.end_date}</span>
-        <span>${createdAt}</span>
+      <div class="online-card-main">
+        <div class="online-card-title">
+          <span class="student-badge">학생</span>
+          <strong>${item.student_name || '이름 없음'}</strong>
+        </div>
+        <div class="online-card-meta">
+          <span>📅 ${item.start_date} ~ ${item.end_date}</span>
+          <span>🕒 ${createdAt}</span>
+        </div>
       </div>
-      <div class="online-item-actions">
-        <button type="button" class="online-load-btn" data-id="${item.id}">불러오기</button>
-        <button type="button" class="online-delete-btn" data-id="${item.id}">삭제</button>
+      <div class="online-card-actions">
+        <button type="button" class="btn-card-load" data-id="${item.id}">불러오기</button>
+        <button type="button" class="btn-card-delete" data-id="${item.id}">삭제</button>
       </div>
     `;
     body.appendChild(row);
   });
 
-  body.querySelectorAll('.online-load-btn').forEach((btn) => {
+  body.querySelectorAll('.btn-card-load').forEach((btn) => {
     btn.addEventListener('click', () =>
       loadFromOnline(btn.getAttribute('data-id')),
     );
   });
-  body.querySelectorAll('.online-delete-btn').forEach((btn) => {
+  body.querySelectorAll('.btn-card-delete').forEach((btn) => {
     btn.addEventListener('click', () =>
       deleteFromOnline(btn.getAttribute('data-id')),
     );
@@ -869,16 +973,12 @@ async function loadFromOnline(id) {
 
   renderItemInputs();
   updateCalendar();
-  closeOnlineList();
 
   alert(`${data.student_name || '선택'} 학생의 시간표를 불러왔습니다!`);
 }
 
 async function deleteFromOnline(id) {
-  if (
-    !confirm(`${data.student_name || '선택'} 학생의 시간표를 삭제하시겠습니까?`)
-  )
-    return;
+  if (!confirm('선택한 학생의 시간표를 삭제하시겠습니까?')) return;
   const client = getSupabaseClient();
   if (!client) return;
 
@@ -893,9 +993,9 @@ async function deleteFromOnline(id) {
     return;
   }
 
-  openOnlineList();
+  fetchOnlineSchedules();
 }
 
 function closeOnlineList() {
-  document.getElementById('onlineListModal').style.display = 'none';
+  document.getElementById('appShell').classList.remove('show-online-panel');
 }

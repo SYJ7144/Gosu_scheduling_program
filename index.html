@@ -16,7 +16,7 @@
     <div id="authScreen" class="auth-screen">
       <div class="auth-card">
         <h2>🔐 관리자 로그인</h2>
-        <p>학생 시간표를 확인하려면 먼저 로그인해 주세요.</p>
+        <p>학생 일정 정보를 확인하려면 먼저 로그인해 주세요.</p>
         <div class="auth-form">
           <input id="authEmail" type="email" placeholder="이메일" />
           <input id="authPassword" type="password" placeholder="비밀번호" />
@@ -41,7 +41,12 @@
 
     <div id="appShell" class="app-shell">
       <div class="sidebar">
-        <h2>📋 스케쥴러 설정</h2>
+        <div class="sidebar-header">
+          <h2>📋 스케쥴러 설정</h2>
+          <button type="button" onclick="handleLogout()" class="btn-logout">
+            로그아웃
+          </button>
+        </div>
 
         <div class="btn-row">
           <button type="button" onclick="exportData()" class="btn-save">
@@ -64,7 +69,7 @@
             </button>
             <button
               type="button"
-              onclick="openOnlineList()"
+              onclick="toggleOnlineList()"
               class="btn-online-list"
             >
               📜 온라인 목록 보기
@@ -86,20 +91,34 @@
         <div class="form-group">
           <label>📅 달력 기간 설정</label>
           <div class="year-month-row">
-            <input type="date" id="startDateInput" onchange="onRangeChange()" />
+            <input
+              type="date"
+              id="startDateInput"
+              onchange="onCalendarRangeChange()"
+            />
             <span style="align-self: center; font-weight: bold">~</span>
-            <input type="date" id="endDateInput" onchange="onRangeChange()" />
+            <input
+              type="date"
+              id="endDateInput"
+              onchange="onCalendarRangeChange()"
+            />
           </div>
         </div>
 
         <div class="form-group">
-          <label>📅 적용 날짜 범위 설정 (월 / 일)</label>
+          <label>📅 적용 날짜 범위 설정 (달력 기간 내 선택)</label>
           <div class="year-month-row">
-            <select id="startMonthSelect" onchange="onRangeChange()"></select>
-            <select id="startDaySelect" onchange="onRangeChange()"></select>
+            <select
+              id="startMonthSelect"
+              onchange="onStartMonthChange()"
+            ></select>
+            <select
+              id="startDaySelect"
+              onchange="onCustomRangeSelect()"
+            ></select>
             <span style="align-self: center; font-weight: bold">~</span>
-            <select id="endMonthSelect" onchange="onRangeChange()"></select>
-            <select id="endDaySelect" onchange="onRangeChange()"></select>
+            <select id="endMonthSelect" onchange="onEndMonthChange()"></select>
+            <select id="endDaySelect" onchange="onCustomRangeSelect()"></select>
           </div>
         </div>
 
@@ -217,26 +236,25 @@
           <div id="calendarBody" class="calendar-body"></div>
         </div>
       </div>
-      <span class="producer">made by SYJ</span>
 
-      <!-- 온라인 목록 모달 -->
-      <div id="onlineListModal" class="online-modal-overlay">
-        <div class="online-modal-box">
-          <div class="online-modal-header">
-            <h3>☁️ 저장된 시간표 목록</h3>
-            <button
-              type="button"
-              class="online-modal-close"
-              onclick="closeOnlineList()"
-            >
-              X
-            </button>
-          </div>
-          <div id="onlineListBody" class="online-modal-body">
-            <p>불러오는중...</p>
-          </div>
+      <!-- 3. 달력을 가리지 않는 우측 레이아웃 패널 -->
+      <div id="onlineSidePanel" class="online-side-panel">
+        <div class="online-panel-header">
+          <h3>☁️ 온라인 저장 목록</h3>
+          <button
+            type="button"
+            class="online-panel-close"
+            onclick="closeOnlineList()"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="onlineListBody" class="online-panel-body">
+          <div class="online-loading">☁️ 목록을 불러오는 중...</div>
         </div>
       </div>
+
+      <span class="producer">made by SYJ</span>
     </div>
 
     <script src="./js/supabase-config.js"></script>

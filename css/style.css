@@ -12,6 +12,8 @@ body {
   display: none;
   gap: 20px;
   align-items: flex-start;
+  position: relative;
+  width: 100%;
 }
 
 .app-shell.is-ready {
@@ -77,21 +79,44 @@ body {
 
 /* 사이드바 제어판 */
 .sidebar {
-  width: 400px;
+  width: 360px;
+  min-width: 360px;
   background: white;
   padding: 20px;
   border-radius: 12px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
   height: fit-content;
 }
-.sidebar h2 {
-  font-size: 18px;
-  color: #333;
-  margin-top: 0;
+
+.sidebar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   border-bottom: 2px solid #4a90e2;
   padding-bottom: 10px;
   margin-bottom: 15px;
 }
+
+.sidebar-header h2 {
+  font-size: 18px;
+  color: #333;
+  margin: 0;
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.btn-logout {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  background-color: #64748b !important;
+  border-radius: 6px !important;
+}
+.btn-logout:hover {
+  background-color: #475569 !important;
+}
+
 .form-group {
   margin-bottom: 15px;
 }
@@ -105,7 +130,7 @@ body {
 .form-group input[type='text'],
 .form-group select {
   width: 100%;
-  box-sizing: border-box; /* 레이아웃 깨짐 방지 안전장치 */
+  box-sizing: border-box;
   padding: 8px 10px;
   border: 1px solid #ccc;
   border-radius: 6px;
@@ -168,7 +193,6 @@ body {
   margin-bottom: 5px;
 }
 
-/* 글자 크기 컨트롤러 영역 스타일 */
 .font-size-control {
   margin: 8px 0;
   display: flex;
@@ -212,7 +236,6 @@ body {
   font-size: 14px;
 }
 
-/* 범용 버튼 스타일 */
 button {
   width: 100%;
   padding: 11px;
@@ -311,7 +334,8 @@ button.secondary:hover {
   border-radius: 12px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
   overflow-x: auto;
-  height: fit-content; /* 부모 높이가 막히는 현상 방지 */
+  height: fit-content;
+  transition: all 0.3s ease;
 }
 
 .scheduler-print-area {
@@ -341,16 +365,14 @@ button.secondary:hover {
   font-weight: bold;
 }
 
-/* 일반 화면에서의 로고 스타일 */
 .logo-img {
-  margin: 0 auto 5px 0; /* 가운데 정렬 및 아래쪽 여백 */
-  max-height: 60px; /* 로고 크기 조절 */
+  margin: 0 auto 5px 0;
+  max-height: 60px;
   width: auto;
   object-fit: contain;
   float: left;
 }
 
-/* 테이블 디자인 - auto 레이아웃으로 변경하여 자식 크기에 반응하도록 수정 */
 .calendar-body {
   display: block;
 }
@@ -381,7 +403,6 @@ button.secondary:hover {
   background-color: #0473f5;
 }
 
-/* 일반 화면 셀 스타일 */
 .calendar-table td {
   border: 1px solid #ddd;
   padding: 0;
@@ -397,7 +418,6 @@ button.secondary:hover {
   background-color: #f9f9f9;
 }
 
-/* 날짜 숫자 스타일 */
 .date-header {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -439,7 +459,6 @@ td.sat-cell .date-day-tag {
   color: #2980b9;
 }
 
-/* 아이템 컨테이너 */
 .calendar-item-container {
   display: flex;
   flex-direction: column;
@@ -448,7 +467,6 @@ td.sat-cell .date-day-tag {
   min-width: 0;
 }
 
-/* 아이템 박스 */
 .item-box {
   width: auto;
   box-sizing: border-box;
@@ -484,14 +502,173 @@ td.sun-cell .item-box {
   left: 15px;
   color: rgb(73, 80, 87);
 }
-/* 🖨️ 인쇄 전용 스타일 프리셋 (화면과 완전 격리) */
+
+/* 3. [핵심] 달력을 가리지 않는 우측 레이아웃 패널 스타일 */
+.online-side-panel {
+  width: 0;
+  opacity: 0;
+  visibility: hidden;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  box-sizing: border-box;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  height: fit-content;
+}
+
+/* 목록 보기 활성화 시 우측 패널 확장 */
+.app-shell.show-online-panel .online-side-panel {
+  width: 360px;
+  min-width: 360px;
+  opacity: 1;
+  visibility: visible;
+  padding: 20px;
+}
+
+.online-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #4a90e2;
+  padding-bottom: 10px;
+  margin-bottom: 15px;
+}
+
+.online-panel-header h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #333;
+}
+
+.online-panel-close {
+  background: #f1f5f9;
+  border: none;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+}
+.online-panel-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.online-panel-body {
+  max-height: 70vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.online-loading,
+.online-empty {
+  text-align: center;
+  padding: 40px 0;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.online-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  transition: all 0.2s ease;
+}
+
+.online-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  background: #ffffff;
+}
+
+.online-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.online-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.student-badge {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.online-card-title strong {
+  font-size: 13px;
+  color: #0f172a;
+}
+
+.online-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.online-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.btn-card-load,
+.btn-card-delete {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 5px 8px !important;
+  font-size: 11px !important;
+  border-radius: 4px !important;
+}
+
+.btn-card-load {
+  background-color: #3b82f6 !important;
+}
+.btn-card-load:hover {
+  background-color: #2563eb !important;
+}
+
+.btn-card-delete {
+  background-color: #ef4444 !important;
+}
+.btn-card-delete:hover {
+  background-color: #dc2626 !important;
+}
+
 @media print {
   body {
     background-color: white;
     padding: 0;
     margin: 0;
   }
-  .sidebar {
+  .sidebar,
+  .online-side-panel {
     display: none !important;
   }
   .main-content {
@@ -505,13 +682,12 @@ td.sun-cell .item-box {
     zoom: var(--print-scale, 1);
   }
 
-  /* 인쇄 시에는 레이아웃을 다시 fixed로 잠그고 A4 한 장에 맞춤 */
   .calendar-table {
     table-layout: fixed !important;
   }
 
   .calendar-table td {
-    height: 150px !important; /* 인쇄 시 삐져나가지 않는 미세조정 고정 높이 */
+    height: 150px !important;
     box-sizing: border-box;
   }
 
@@ -520,7 +696,6 @@ td.sun-cell .item-box {
     margin: 10mm;
   }
 
-  /* 인쇄 시 로고 확실하게 노출 */
   .logo-img {
     display: block !important;
     visibility: visible !important;
