@@ -641,7 +641,7 @@ function importData(event) {
       updateCalendar();
 
       alert(
-        `${importedData.studentName || '선택'} 학생의 일정을 안전하게 불러왔습니다!`,
+        `${importedData.studentName || '선택'} 학생의 시간표를 안전하게 불러왔습니다!`,
       );
     } catch (err) {
       alert(
@@ -834,7 +834,7 @@ async function saveToOnline() {
     return;
   }
 
-  alert(`${name} 학생의 일정을 온라인에 저장했습니다!`);
+  alert(`${name} 학생의 시간표를 온라인에 저장했습니다!`);
 
   // 이미 목록 창이 열려있는 상태라면 바로 갱신
   if (

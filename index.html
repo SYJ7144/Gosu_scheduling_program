@@ -16,7 +16,7 @@
     <div id="authScreen" class="auth-screen">
       <div class="auth-card">
         <h2>🔐 관리자 로그인</h2>
-        <p>학생 일정 정보를 확인하려면 먼저 로그인해 주세요.</p>
+        <p>학생 시간표 정보를 확인하려면 먼저 로그인해 주세요.</p>
         <div class="auth-form">
           <input id="authEmail" type="email" placeholder="이메일" />
           <input id="authPassword" type="password" placeholder="비밀번호" />
@@ -58,21 +58,21 @@
         </div>
 
         <div class="form-group online-group">
-          <label>☁️ 온라인 저장소</label>
+          <label>☁️ 시간표 저장소</label>
           <div class="btn-row">
             <button
               type="button"
               onclick="saveToOnline()"
               class="btn-online-save"
             >
-              ☁️ 온라인에 저장
+              ☁️ 시간표 저장
             </button>
             <button
               type="button"
               onclick="toggleOnlineList()"
               class="btn-online-list"
             >
-              📜 온라인 목록 보기
+              📜 시간표 목록 보기
             </button>
           </div>
         </div>
@@ -240,7 +240,7 @@
       <!-- 3. 달력을 가리지 않는 우측 레이아웃 패널 -->
       <div id="onlineSidePanel" class="online-side-panel">
         <div class="online-panel-header">
-          <h3>☁️ 온라인 저장 목록</h3>
+          <h3>☁️ 시간표 저장 목록</h3>
           <button
             type="button"
             class="online-panel-close"
