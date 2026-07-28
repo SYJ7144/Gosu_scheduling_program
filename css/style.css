@@ -637,6 +637,28 @@ td.sun-cell .item-box {
   flex-direction: column;
   gap: 4px;
 }
+/* 검색 박스 스타일 추가 */
+.online-search-box {
+  margin-bottom: 12px;
+}
+
+.online-search-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  background-color: #f8fafc;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.online-search-box input:focus {
+  border-color: #4a90e2;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+}
 
 .btn-card-load,
 .btn-card-delete {
