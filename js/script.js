@@ -13,6 +13,9 @@ let activeDays = [1];
 let currentFontSize = '9px';
 let printScale = 0.9;
 
+// 온라인 저장 목록 원본 보관용
+let onlineSchedulesData = [];
+
 window.onload = function () {
   initDateRangeInputs();
   initRangeSelectors();
@@ -62,7 +65,6 @@ function initDateRangeInputs() {
   endDateInput.value = formatDateInput(defaultEnd);
 }
 
-// 1. [핵심] 달력 기간 내에서만 선택할 수 있도록 월/일 옵션 생성
 function initRangeSelectors() {
   const startDate = parseDateInput(
     document.getElementById('startDateInput').value,
@@ -74,7 +76,6 @@ function initRangeSelectors() {
   const startMonthSelect = document.getElementById('startMonthSelect');
   const endMonthSelect = document.getElementById('endMonthSelect');
 
-  // 가능 월 계산 (시작월 ~ 종료월)
   const availableMonths = [];
   let curr = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
   const endLimit = new Date(endDate.getFullYear(), endDate.getMonth(), 1);
@@ -95,19 +96,18 @@ function initRangeSelectors() {
     endMonthSelect.appendChild(new Option(`${m.month}월`, m.month));
   });
 
-  // 초기 월 값 세팅
   startMonthSelect.value = startDate.getMonth() + 1;
   endMonthSelect.value = endDate.getMonth() + 1;
 
-  // 일(Day) 옵션 동적 갱신
   updateDayOptions('start');
   updateDayOptions('end');
 
-  startDaySelect.value = startDate.getDate();
-  endDaySelect.value = endDate.getDate();
+  const startDaySelect = document.getElementById('startDaySelect');
+  const endDaySelect = document.getElementById('endDaySelect');
+  if (startDaySelect) startDaySelect.value = startDate.getDate();
+  if (endDaySelect) endDaySelect.value = endDate.getDate();
 }
 
-// 선택된 월에 따라 허용 가능한 일(Day)만 선택지에 제공
 function updateDayOptions(type) {
   const startDate = parseDateInput(
     document.getElementById('startDateInput').value,
@@ -125,22 +125,18 @@ function updateDayOptions(type) {
   const selectedMonth = parseInt(monthSelect.value);
   const prevDayVal = parseInt(daySelect.value) || 1;
 
-  // 선택한 월의 연도 추정
   let targetYear = startDate.getFullYear();
   if (selectedMonth < startDate.getMonth() + 1) {
     targetYear = endDate.getFullYear();
   }
 
-  // 기본 일 범위 (1일 ~ 해당 월의 마지막 날)
   const lastDayOfMonth = new Date(targetYear, selectedMonth, 0).getDate();
   let minDay = 1;
   let maxDay = lastDayOfMonth;
 
-  // 시작일 선택창인 경우 달력 시작일 이전은 제한
   if (selectedMonth === startDate.getMonth() + 1) {
     minDay = startDate.getDate();
   }
-  // 종료일 선택창인 경우 달력 종료일 이후는 제한
   if (selectedMonth === endDate.getMonth() + 1) {
     maxDay = endDate.getDate();
   }
@@ -150,7 +146,6 @@ function updateDayOptions(type) {
     daySelect.appendChild(new Option(`${d}일`, d));
   }
 
-  // 이전에 선택해둔 일자가 유효범위 안이면 유지, 아니면 최솟값 세팅
   if (prevDayVal >= minDay && prevDayVal <= maxDay) {
     daySelect.value = prevDayVal;
   } else {
@@ -299,7 +294,6 @@ function getTargetDates() {
   const endMonth = parseInt(document.getElementById('endMonthSelect').value);
   const endDay = parseInt(document.getElementById('endDaySelect').value);
 
-  // 연도 자동 보정
   let startYear = startDate.getFullYear();
   if (startMonth < startDate.getMonth() + 1) startYear = endDate.getFullYear();
 
@@ -658,7 +652,7 @@ function openPrintWindow() {
 }
 
 // ============================================================
-// 🔐 Supabase 인증 및 온라인 기능
+// 🔐 Supabase 인증 및 온라인 기능 (검색 기능 추가)
 // ============================================================
 
 let supabaseClient = null;
@@ -679,7 +673,7 @@ function getSupabaseClient() {
     !SUPABASE_ANON_KEY
   ) {
     alert(
-      '온라인 저장소 설정이 필요합니다.\njs/supabase-config.js 파일의 설정을 확인해주세요.',
+      '시간표 저장소 설정이 필요합니다.\njs/supabase-config.js 파일의 설정을 확인해주세요.',
     );
     return null;
   }
@@ -830,13 +824,12 @@ async function saveToOnline() {
   ]);
 
   if (error) {
-    alert(`온라인 저장에 실패했습니다: ${error.message}`);
+    alert(`시간표 저장에 실패했습니다: ${error.message}`);
     return;
   }
 
-  alert(`${name} 학생의 시간표를 온라인에 저장했습니다!`);
+  alert(`${name} 학생의 시간표를 저장했습니다!`);
 
-  // 이미 목록 창이 열려있는 상태라면 바로 갱신
   if (
     document.getElementById('appShell').classList.contains('show-online-panel')
   ) {
@@ -844,7 +837,6 @@ async function saveToOnline() {
   }
 }
 
-// 2. [핵심] 우측 고정 레이아웃 토글
 function toggleOnlineList() {
   const appShell = document.getElementById('appShell');
   if (appShell.classList.contains('show-online-panel')) {
@@ -865,6 +857,10 @@ async function openOnlineList() {
   const appShell = document.getElementById('appShell');
   appShell.classList.add('show-online-panel');
 
+  // 검색창 초기화
+  const searchInput = document.getElementById('onlineSearchInput');
+  if (searchInput) searchInput.value = '';
+
   fetchOnlineSchedules();
 }
 
@@ -884,14 +880,44 @@ async function fetchOnlineSchedules() {
     return;
   }
 
-  if (!data || data.length === 0) {
+  // 데이터 원본 보관
+  onlineSchedulesData = data || [];
+  filterOnlineSchedules();
+}
+
+// 🔍 [검색 기능] 입력값 필터링
+// 🔍 [검색 기능] 학생 이름 전용 필터링
+function filterOnlineSchedules() {
+  const searchInput = document.getElementById('onlineSearchInput');
+  const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+  // 검색어가 비어 있으면 전체 목록 출력
+  if (!keyword) {
+    renderOnlineSchedules(onlineSchedulesData);
+    return;
+  }
+
+  // 오직 학생 이름(student_name)에 검색어가 포함되어 있는지 확인
+  const filtered = onlineSchedulesData.filter((item) => {
+    const name = (item.student_name || '').toLowerCase();
+    return name.includes(keyword);
+  });
+
+  renderOnlineSchedules(filtered);
+}
+
+// 📜 [목록 렌더링]
+function renderOnlineSchedules(list) {
+  const body = document.getElementById('onlineListBody');
+
+  if (!list || list.length === 0) {
     body.innerHTML =
-      '<div class="online-empty">📂 저장된 온라인 시간표가 없습니다.</div>';
+      '<div class="online-empty">🔍 검색된 시간표가 없습니다.</div>';
     return;
   }
 
   body.innerHTML = '';
-  data.forEach((item) => {
+  list.forEach((item) => {
     const createdAt = item.created_at
       ? new Date(item.created_at).toLocaleDateString('ko-KR', {
           year: 'numeric',
