@@ -809,9 +809,47 @@ async function saveToOnline() {
 
   const name =
     document.getElementById('studentName').value.trim() || '이름없음';
-  const startDate = document.getElementById('startDateInput').value;
-  const endDate = document.getElementById('endDateInput').value;
 
+  // 기본값: 달력 기간 설정
+  let startDate = document.getElementById('startDateInput').value;
+  let endDate = document.getElementById('endDateInput').value;
+
+  // 💡 실제로 데이터(일정)가 존재하는 날짜들 추출
+  const filledDates = [];
+
+  for (const dateKey in monthlyDatabase) {
+    // dateKey 형식: "YYYY_M" (예: "2026_6" -> 2026년 7월)
+    const [year, monthIdx] = dateKey.split('_').map(Number);
+    const dayMap = monthlyDatabase[dateKey];
+
+    if (!dayMap) continue;
+
+    for (const day in dayMap) {
+      const items = dayMap[day];
+      // 해당 날짜에 빈 값이 아닌 실제 내용이 존재하는지 확인
+      const hasContent =
+        Array.isArray(items) &&
+        items.some((item) => item && item.trim() !== '');
+
+      if (hasContent) {
+        filledDates.push(new Date(year, monthIdx, parseInt(day)));
+      }
+    }
+  }
+
+  // 💡 데이터가 존재하는 날짜가 있다면 가장 첫 날과 마지막 날을 계산
+  if (filledDates.length > 0) {
+    // 날짜 오름차순 정렬
+    filledDates.sort((a, b) => a - b);
+
+    const firstDate = filledDates[0];
+    const lastDate = filledDates[filledDates.length - 1];
+
+    startDate = formatDateInput(firstDate);
+    endDate = formatDateInput(lastDate);
+  }
+
+  // 데이터베이스 저장
   const { error } = await client.from('schedules').insert([
     {
       owner_id: currentUser.id,
@@ -824,11 +862,11 @@ async function saveToOnline() {
   ]);
 
   if (error) {
-    alert(`시간표 저장에 실패했습니다: ${error.message}`);
+    alert(`온라인 저장에 실패했습니다: ${error.message}`);
     return;
   }
 
-  alert(`${name} 학생의 시간표를 저장했습니다!`);
+  alert(`${name} 학생의 일정을 온라인에 저장했습니다!`);
 
   if (
     document.getElementById('appShell').classList.contains('show-online-panel')
