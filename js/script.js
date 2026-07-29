@@ -810,7 +810,7 @@ async function saveToOnline() {
   const name =
     document.getElementById('studentName').value.trim() || '이름없음';
 
-  // 기본값: 달력 기간 설정
+  // 기본값: 설정된 달력 기간
   let startDate = document.getElementById('startDateInput').value;
   let endDate = document.getElementById('endDateInput').value;
 
@@ -818,7 +818,6 @@ async function saveToOnline() {
   const filledDates = [];
 
   for (const dateKey in monthlyDatabase) {
-    // dateKey 형식: "YYYY_M" (예: "2026_6" -> 2026년 7월)
     const [year, monthIdx] = dateKey.split('_').map(Number);
     const dayMap = monthlyDatabase[dateKey];
 
@@ -826,7 +825,6 @@ async function saveToOnline() {
 
     for (const day in dayMap) {
       const items = dayMap[day];
-      // 해당 날짜에 빈 값이 아닌 실제 내용이 존재하는지 확인
       const hasContent =
         Array.isArray(items) &&
         items.some((item) => item && item.trim() !== '');
@@ -837,9 +835,8 @@ async function saveToOnline() {
     }
   }
 
-  // 💡 데이터가 존재하는 날짜가 있다면 가장 첫 날과 마지막 날을 계산
+  // 💡 데이터가 존재하는 첫날과 마지막날로 범위 설정 (저장 목록에 이 기간으로 표기됨)
   if (filledDates.length > 0) {
-    // 날짜 오름차순 정렬
     filledDates.sort((a, b) => a - b);
 
     const firstDate = filledDates[0];
@@ -866,7 +863,9 @@ async function saveToOnline() {
     return;
   }
 
-  alert(`${name} 학생의 일정을 온라인에 저장했습니다!`);
+  alert(
+    `${name} 학생의 일정을 온라인에 저장했습니다!\n(목록 표기 범위: ${startDate} ~ ${endDate})`,
+  );
 
   if (
     document.getElementById('appShell').classList.contains('show-online-panel')
@@ -1018,12 +1017,18 @@ async function loadFromOnline(id) {
   document.getElementById('studentName').value = data.student_name || '';
   monthlyDatabase = data.monthly_database || {};
 
+  // 💡 저장된 start_date를 기준으로 30일 뒤(+30일)를 계산하여 한 달 전체 달력으로 지정
   if (data.start_date) {
-    document.getElementById('startDateInput').value = data.start_date;
+    const sDate = parseDateInput(data.start_date);
+    if (sDate) {
+      const eDate = new Date(sDate);
+      eDate.setDate(eDate.getDate() + 30); // start_date + 30일 계산
+
+      document.getElementById('startDateInput').value = formatDateInput(sDate);
+      document.getElementById('endDateInput').value = formatDateInput(eDate);
+    }
   }
-  if (data.end_date) {
-    document.getElementById('endDateInput').value = data.end_date;
-  }
+
   if (data.font_size) {
     currentFontSize = data.font_size;
     document.getElementById('globalFontSize').value = currentFontSize;
