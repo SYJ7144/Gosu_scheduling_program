@@ -908,6 +908,7 @@ async function fetchOnlineSchedules() {
   const { data, error } = await client
     .from('schedules')
     .select('id, student_name, start_date, end_date, created_at')
+    //.eq('owner_id', currentUser.id);
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -1005,6 +1006,7 @@ async function loadFromOnline(id) {
     .from('schedules')
     .select('*')
     .eq('id', id)
+    //.eq('owner_id', currentUser.id)
     .single();
 
   if (error || !data) {
@@ -1050,7 +1052,7 @@ async function deleteFromOnline(id) {
   if (!client) return;
 
   // 💡 본인이 아닌 누구나 삭제할 수 있게 하려면 owner_id 조건 제거
-  const { error } = await client.from('schedules').delete().eq('id', id);
+  const { error } = await client.from('schedules').delete().eq('id', id); //.eq('owner_id', currentUser.id);
 
   if (error) {
     alert(`삭제에 실패했습니다: ${error.message}`);
