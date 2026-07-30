@@ -863,9 +863,7 @@ async function saveToOnline() {
     return;
   }
 
-  alert(
-    `${name} 학생의 일정을 온라인에 저장했습니다!\n(목록 표기 범위: ${startDate} ~ ${endDate})`,
-  );
+  alert(`${name} 학생의 일정을 온라인에 저장했습니다`);
 
   if (
     document.getElementById('appShell').classList.contains('show-online-panel')
