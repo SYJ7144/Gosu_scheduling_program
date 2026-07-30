@@ -712,11 +712,11 @@ td.sun-cell .item-box {
   }
 
   .calendar-table td {
-    height: 165px !important;
+    height: 170px !important;
     box-sizing: border-box;
   }
   .date-header {
-    height: 25px !important;
+    height: 20px !important;
   }
 
   @page {
