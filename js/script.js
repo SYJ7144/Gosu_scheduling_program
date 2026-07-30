@@ -10,7 +10,7 @@ const dayNames = [
 ];
 
 let activeDays = [1];
-let currentFontSize = '9px';
+let currentFontSize = '9.5px';
 let printScale = 0.9;
 
 // 온라인 저장 목록 원본 보관용
