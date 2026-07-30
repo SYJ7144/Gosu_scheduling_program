@@ -904,10 +904,10 @@ async function fetchOnlineSchedules() {
   const body = document.getElementById('onlineListBody');
   body.innerHTML = '<div class="online-loading">☁️ 목록을 불러오는 중...</div>';
 
+  // 💡 eq('owner_id', currentUser.id) 필터를 제거하여 전체 시간표 목록 조회
   const { data, error } = await client
     .from('schedules')
     .select('id, student_name, start_date, end_date, created_at')
-    .eq('owner_id', currentUser.id)
     .order('created_at', { ascending: false });
 
   if (error) {
@@ -1000,11 +1000,11 @@ async function loadFromOnline(id) {
   const client = getSupabaseClient();
   if (!client) return;
 
+  // 💡 eq('owner_id', currentUser.id) 필터를 제거하여 다른 사용자의 시간표도 ID로 불러오기
   const { data, error } = await client
     .from('schedules')
     .select('*')
     .eq('id', id)
-    .eq('owner_id', currentUser.id)
     .single();
 
   if (error || !data) {
@@ -1015,12 +1015,12 @@ async function loadFromOnline(id) {
   document.getElementById('studentName').value = data.student_name || '';
   monthlyDatabase = data.monthly_database || {};
 
-  // 💡 저장된 start_date를 기준으로 30일 뒤(+30일)를 계산하여 한 달 전체 달력으로 지정
+  // 저장된 start_date를 기준으로 30일 뒤(+30일)를 계산하여 한 달 전체 달력으로 지정
   if (data.start_date) {
     const sDate = parseDateInput(data.start_date);
     if (sDate) {
       const eDate = new Date(sDate);
-      eDate.setDate(eDate.getDate() + 30); // start_date + 30일 계산
+      eDate.setDate(eDate.getDate() + 30);
 
       document.getElementById('startDateInput').value = formatDateInput(sDate);
       document.getElementById('endDateInput').value = formatDateInput(eDate);
@@ -1049,11 +1049,8 @@ async function deleteFromOnline(id) {
   const client = getSupabaseClient();
   if (!client) return;
 
-  const { error } = await client
-    .from('schedules')
-    .delete()
-    .eq('id', id)
-    .eq('owner_id', currentUser.id);
+  // 💡 본인이 아닌 누구나 삭제할 수 있게 하려면 owner_id 조건 제거
+  const { error } = await client.from('schedules').delete().eq('id', id);
 
   if (error) {
     alert(`삭제에 실패했습니다: ${error.message}`);
