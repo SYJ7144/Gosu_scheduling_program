@@ -703,6 +703,9 @@ td.sun-cell .item-box {
     max-width: none !important;
     zoom: var(--print-scale, 1);
   }
+  .title-area {
+    margin: 0px;
+  }
 
   .calendar-table {
     table-layout: fixed !important;
