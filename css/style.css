@@ -712,6 +712,9 @@ td.sun-cell .item-box {
     height: 165px !important;
     box-sizing: border-box;
   }
+  .date-header {
+    height: 25px !important;
+  }
 
   @page {
     size: A4 landscape;
