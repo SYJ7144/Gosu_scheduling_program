@@ -436,7 +436,7 @@ button.secondary:hover {
   font-size: 14px;
   text-align: center;
   padding: 0;
-  min-height: 30px;
+  min-height: 25px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -716,7 +716,7 @@ td.sun-cell .item-box {
     box-sizing: border-box;
   }
   .date-header {
-    height: 20px !important;
+    height: 25px;
   }
 
   @page {
