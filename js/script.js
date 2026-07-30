@@ -863,7 +863,7 @@ async function saveToOnline() {
     return;
   }
 
-  alert(`${name} 학생의 일정을 온라인에 저장했습니다`);
+  alert(`${name} 학생의 시간표를 저장했습니다`);
 
   if (
     document.getElementById('appShell').classList.contains('show-online-panel')
