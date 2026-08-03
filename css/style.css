@@ -483,12 +483,12 @@ td.sat-cell .date-day-tag {
 td.weekday-cell .item-box {
   background: transparent;
   border-left: none;
-  color: #384b5e;
+  color: #000000;
 }
 td.sat-cell .item-box {
   background: transparent;
   border-left: none;
-  color: #2c3e50;
+  color: #000000;
 }
 td.sun-cell .item-box {
   background: transparent;
